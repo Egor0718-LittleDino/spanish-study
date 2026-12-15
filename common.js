@@ -157,7 +157,7 @@ document.addEventListener("click", e => {
   else J.say(b.dataset.sayEs, null, b.dataset.sayEs, rate);
 }, true);
 
-/* speech: pick the most natural Spanish voice on this device (Edge "Online (Natural)", Google, Apple premium…), or the one the user chose */
+/* ---------- 零卡頓標準西語神經語音引擎（es-ES-ElviraNeural 獨立 MP3 ＋ 裝置語音備援） ---------- */
 let voiceOn = J.load("es.voice", true), esVoice = null, esVoices = [];
 const VK = "es.voiceName";
 const voiceScore = v => {
@@ -180,20 +180,145 @@ const pick = () => {
   } catch (e) {}
 };
 if (window.speechSynthesis) { pick(); try { speechSynthesis.addEventListener("voiceschanged", pick); } catch (e) {} setTimeout(pick, 600); }
-const cleanSpeech = t => String(t)
-  .replace(/[（(][^)）]*[)）]/g, " ")
-  .replace(/\+\s*(inf\.|gerundio|時間|[^\s]*[㐀-鿿][^\s]*)/g, " ")
-  .replace(/[㐀-鿿]+/g, " ")
-  .replace(/[～〜_]+/g, " ").replace(/…/g, "").replace(/\s+/g, " ").trim();
+
+const SPOKEN_OVERRIDES = {
+  "Estimado/a señor/a:": "Estimado señor",
+  "no solo... sino también": "no solo, sino también",
+  "por un lado... por otro": "por un lado, por otro",
+  "Atentamente,": "Atentamente"
+};
+function toSpokenSpanish(raw) {
+  let s = String(raw || "").trim();
+  if (!s) return "";
+  if (SPOKEN_OVERRIDES[s]) return SPOKEN_OVERRIDES[s];
+  s = s.replace(/[（(][^)）]*[)）]/g, " ");
+  s = s.replace(/\+\s*(inf\.|gerundio|時間|[^\s]*[㐀-鿿][^\s]*)/gi, " ");
+  s = s.replace(/[㐀-鿿]+/g, " ");
+  s = s.replace(/[～〜_]+/g, " ");
+  s = s.replace(/\.{3,}|…/g, ", ");
+  s = s.replace(/\s*\/\s*/g, ", ");
+  return s.replace(/\s+/g, " ").replace(/^[,;:\s]+|[,;:\s]+$/g, "").trim();
+}
+J.toSpoken = toSpokenSpanish;
+
+/* SHA-1 16 碼檔名計算（支援 HTTPS crypto.subtle 與純 JS 備援，對應 data/audio_index.json） */
+function sha1HexJs(str) {
+  const bytes = new TextEncoder().encode(str);
+  const len = bytes.length;
+  const words = [];
+  for (let i = 0; i < len; i++) words[i >> 2] = (words[i >> 2] || 0) | (bytes[i] << (24 - (i % 4) * 8));
+  words[len >> 2] = (words[len >> 2] || 0) | (0x80 << (24 - (len % 4) * 8));
+  const totalWords = (((len + 8) >> 6) + 1) << 4;
+  while (words.length < totalWords) words.push(0);
+  words[totalWords - 1] = len * 8;
+  let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+  const w = new Int32Array(80);
+  const rotl = (n, s) => (n << s) | (n >>> (32 - s));
+  for (let i = 0; i < words.length; i += 16) {
+    for (let j = 0; j < 16; j++) w[j] = words[i + j] | 0;
+    for (let j = 16; j < 80; j++) w[j] = rotl(w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16], 1);
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let j = 0; j < 80; j++) {
+      let f, k;
+      if (j < 20) { f = (b & c) | (~b & d); k = 0x5a827999; }
+      else if (j < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+      else if (j < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+      else { f = b ^ c ^ d; k = 0xca62c1d6; }
+      const tmp = (rotl(a, 5) + f + e + k + w[j]) | 0;
+      e = d; d = c; c = rotl(b, 30); b = a; a = tmp;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  return [h0, h1, h2, h3, h4].map(n => (n >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const hashCache = new Map();
+async function clipHash(text) {
+  const k = "f|" + text;
+  if (hashCache.has(k)) return hashCache.get(k);
+  let h = "";
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(k));
+      h = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    }
+  } catch (e) {}
+  if (!h) h = sha1HexJs(k).slice(0, 16);
+  hashCache.set(k, h);
+  return h;
+}
+
+const player = new Audio();
+player.preload = "auto";
+const clipBlobCache = new Map();
+const clipMissing = new Set();
+let audioIndex = null, audioIndexPromise = null;
+function loadAudioIndex() {
+  if (audioIndex) return Promise.resolve(audioIndex);
+  if (!audioIndexPromise) {
+    audioIndexPromise = fetch("data/audio_index.json")
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then(d => {
+        const dirs = (d && Array.isArray(d.dirs)) ? d.dirs : [];
+        const files = (d && d.files && typeof d.files === "object") ? d.files : {};
+        audioIndex = { dirs, files };
+        return audioIndex;
+      });
+  }
+  return audioIndexPromise;
+}
+function resolveClipPath(h, idx) {
+  const rec = idx && idx.files && idx.files[h];
+  if (!rec) return null;
+  const dir = idx.dirs[rec[0]];
+  if (!dir) return null;
+  return "audio/" + dir + "/" + rec[1] + "_" + h.slice(0, 8) + ".mp3";
+}
+function playUrlOnce(url, speed, mySeq) {
+  return new Promise((resolve, reject) => {
+    if (mySeq !== playSeq) return resolve(false);
+    player.onended = () => resolve(true);
+    player.onerror = () => reject(new Error("audio error"));
+    player.src = url;
+    player.currentTime = 0;
+    try { player.preservesPitch = true; player.webkitPreservesPitch = true; } catch (e) {}
+    player.playbackRate = speed;
+    player.defaultPlaybackRate = speed;
+    const p = player.play();
+    if (p && p.catch) p.catch(err => {
+      if (err && (err.name === "AbortError" || err.name === "NotAllowedError")) resolve(false);
+      else reject(err);
+    });
+  });
+}
+async function fetchClipUrl(h, idx) {
+  if (!h || clipMissing.has(h)) return null;
+  const cached = clipBlobCache.get(h);
+  if (cached) return cached;
+  const relPath = resolveClipPath(h, idx);
+  if (!relPath) { clipMissing.add(h); return null; }
+  try {
+    const res = await fetch(relPath);
+    if (!res.ok) { clipMissing.add(h); return null; }
+    const blob = await res.blob();
+    if (blob.size < 400) { clipMissing.add(h); return null; }
+    const url = URL.createObjectURL(blob);
+    clipBlobCache.set(h, url);
+    return url;
+  } catch (e) {
+    return null;
+  }
+}
+
 let speakTimer = 0;
 let noVoiceWarned = false;
 J.speak = (t, rate, opt) => {
   if (!voiceOn || !window.speechSynthesis || !t) return;
   if (!esVoice) pick();
-  const text = cleanSpeech(t); if (!text) return;
+  const text = toSpokenSpanish(t); if (!text) return;
   if (!esVoice && !noVoiceWarned) {
     noVoiceWarned = true;
-    J.toast("這台裝置未偵測到專用西語語音，將嘗試預設 es-ES 發音；建議在系統設定下載西班牙語語音。");
+    J.toast("這句真人語音尚在載入，且裝置未偵測到專用西語語音，將嘗試預設 es-ES 發音。");
   }
   try {
     speechSynthesis.cancel(); clearTimeout(speakTimer);
@@ -218,14 +343,41 @@ const extAudioStoppers = [];
 J.registerAudioStopper = fn => { if (typeof fn === "function") extAudioStoppers.push(fn); };
 function stopAudio(skipExt) {
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  try { player.pause(); player.onended = null; player.onerror = null; } catch (e) {}
   clearTimeout(speakTimer);
   if (!skipExt) extAudioStoppers.forEach(fn => { try { fn(); } catch (e) {} });
 }
 J.stopAudio = stopAudio;
 J.say = async (key, pack, text, rate, opt) => {
-  if (!voiceOn || !key) return;
-  ++playSeq; stopAudio();
-  J.speak(text || key, rate, opt);
+  const raw = text || key;
+  if (!voiceOn || !raw) return;
+  const spoken = toSpokenSpanish(raw);
+  if (!spoken) return;
+  const mySeq = ++playSeq;
+  stopAudio();
+
+  /* 1. 若未手動強制指定裝置語音，優先播放微軟標準西語預錄神經語音 MP3（零卡頓、跨裝置一致） */
+  const customVoice = J.load(VK, "");
+  if (!customVoice) {
+    const idx = await loadAudioIndex();
+    if (mySeq !== playSeq) return;
+    const speed = (rate && rate < 0.85) ? 0.76 : 1.0;
+    const cands = [...new Set([spoken, spoken.toLowerCase(), spoken.charAt(0).toUpperCase() + spoken.slice(1)])];
+    for (const c of cands) {
+      const h = await clipHash(c);
+      if (mySeq !== playSeq) return;
+      if (idx && idx.files[h]) {
+        const url = await fetchClipUrl(h, idx);
+        if (mySeq !== playSeq) return;
+        if (url) {
+          try { await playUrlOnce(url, speed, mySeq); return; } catch (e) {}
+          if (mySeq !== playSeq) return;
+        }
+      }
+    }
+  }
+  /* 2. 動態變位或自選裝置聲音 → 備援裝置西語語音 */
+  if (mySeq === playSeq) J.speak(spoken, rate, opt);
 };
 J.saySentence = (t, rate) => J.say(t, null, t, rate, { sentence: true });
 J.sayWord = (w, rate) => J.say(w.e, null, w.e, rate);
@@ -236,9 +388,8 @@ J.voiceBtn = el => {
   const test = document.createElement("button"); test.type = "button"; test.className = "btn sm"; test.textContent = "試聽";
   const fill = () => {
     const vs = esVoices, want = J.load(VK, "");
-    sel.innerHTML = `<option value="">自動（${vs[0] ? J.esc(vs[0].name.replace(/^Microsoft\s+/, "").replace(/\s*-\s*Spanish.*$/, "")) : "找不到西語聲音"}）</option>` +
-      vs.map(v => `<option value="${J.esc(v.name)}"${v.name === want ? " selected" : ""}>${J.esc(v.name.replace(/^Microsoft\s+/, ""))}（${J.esc(v.lang)}）</option>`).join("");
-    sel.hidden = !vs.length;
+    sel.innerHTML = `<option value="">預錄神經語音（es-ES-ElviraNeural）</option>` +
+      vs.map(v => `<option value="${J.esc(v.name)}"${v.name === want ? " selected" : ""}>裝置：${J.esc(v.name.replace(/^Microsoft\s+/, ""))}（${J.esc(v.lang)}）</option>`).join("");
   };
   fill(); document.addEventListener("es-voices", fill);
   sel.addEventListener("change", () => { J.setVoice(sel.value); J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."); });

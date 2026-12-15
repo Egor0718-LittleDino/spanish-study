@@ -10,8 +10,21 @@ exec(src('vocab_src.py').replace("T = []\ndef t(", "def _unused_t("))
 exec(src('examples_src.py'))
 exec(src('grammar_src.py'))
 exec(src('grammar_a_src.py'))
+exec(src('topics_src.py'))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "web", "spanish", "data")
 LV = ["A1", "A2", "B1", "B2"]
+TOPICS = []
+t_seen = set()
+for cat, lv, rows in TOPICS_RAW:
+  for r in rows:
+    p = r.split('|')
+    e, pos, m, x, xz = p[0], p[1], p[2], p[3], p[4]
+    n = p[5] if len(p) > 5 else ""
+    if e in t_seen: continue
+    t_seen.add(e)
+    o = {"e": e, "r": pos, "m": m, "l": lv, "t": cat, "x": x, "xz": xz}
+    if n: o["n"] = n
+    TOPICS.append(o)
 # 同一週內：原本的 B 級主題排前面，補充主題（續）排後面
 order = {x[2]: i + (10000 if x[2] in EXTRA_B else 0) for i, x in reversed(list(enumerate(T)))}
 V = []; seen = set(); missing = []
@@ -55,9 +68,9 @@ for n in range(1, 32):
   else:
     td = "考前調整作息；考試日以 Instituto Cervantes 公告為準"; duo = "輕量複習"
   W.append({"n": n, "s": s.isoformat(), "e": e.isoformat(), "ph": ph, "v": "、".join(themes) if themes else ("錯字本＋全部單字複習" if n > 24 else ""), "vn": str(vn), "g": g, "duo": duo, "td": td})
-M = {"vocab": {k: sum(v["l"] == k for v in V) for k in LV}, "grammar": cnt, "cloze": sum(len(x) for x in cloze.values()), "contrast": len(contrast), "news_days": 0, "news_words": 0, "news_latest": "", "weeks": len(W)}
+M = {"vocab": {k: sum(v["l"] == k for v in V) for k in LV}, "grammar": cnt, "cloze": sum(len(x) for x in cloze.values()), "contrast": len(contrast), "topics": len(TOPICS), "news_days": 0, "news_words": 0, "news_latest": "", "weeks": len(W)}
 os.makedirs(out, exist_ok=True)
-for name, obj in [("vocab", V), ("grammar", G), ("plan", W), ("meta", M)]:
+for name, obj in [("vocab", V), ("topics", TOPICS), ("grammar", G), ("plan", W), ("meta", M)]:
   json.dump(obj, open(os.path.join(out, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 if not os.path.exists(os.path.join(out, "news.json")):
   json.dump([], open(os.path.join(out, "news.json"), "w", encoding="utf-8"))

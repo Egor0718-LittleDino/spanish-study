@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""使用微軟標準西班牙語神經語音（es-ES-ElviraNeural）預錄所有單字、專題、例句與文法音檔。
+
+特色：
+- 單字與短片語（<=3詞）使用 rate="-8%" 清晰咬字；完整例句使用 rate="-4%" 自然卡斯提亞腔。
+- 依語意自動分類至 audio/{vocab/a1..b2, examples/a1..b2, topics, grammar, system}/。
+- 錄製後自動進行「零重新編碼無損尾端靜音裁切」（保留 120ms 自然尾韻）。
+- 支援斷點續錄，只補錄缺少的音檔並清理過期舊檔。
+"""
+import asyncio
+import json
+import os
+import sys
+
+import edge_tts
+
+from optimize_audio import trim_mp3_trailing_silence
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA = os.path.join(ROOT, "web", "spanish", "data", "audio_jobs.json")
+AUDIO_DIR = os.path.join(ROOT, "web", "spanish", "audio")
+CONCURRENCY = int(os.environ.get("TTS_CONCURRENCY", "14"))
+
+
+async def record_one(sem, voice_name, item, path, stats):
+    text = item["t"]
+    rate = item.get("r", "-6%")
+    async with sem:
+        for attempt in range(5):
+            try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                tmp = path + ".part"
+                await edge_tts.Communicate(text, voice_name, rate=rate).save(tmp)
+                raw = open(tmp, "rb").read()
+                if len(raw) < 600:
+                    raise RuntimeError("MP3 過小，重試")
+                trimmed = trim_mp3_trailing_silence(raw)
+                with open(tmp, "wb") as fh:
+                    fh.write(trimmed)
+                os.replace(tmp, path)
+                stats["ok"] += 1
+                if stats["ok"] % 150 == 0 or stats["ok"] == stats["todo"]:
+                    print(f"  進度：{stats['ok']}/{stats['todo']} ...", flush=True)
+                return
+            except Exception as e:  # noqa: BLE001
+                if attempt == 4:
+                    stats["fail"].append((text, str(e)[:120]))
+                    return
+                await asyncio.sleep(1.5 * (attempt + 1))
+
+
+async def main():
+    spec = json.load(open(DATA, encoding="utf-8"))
+    voice_name = spec["voiceName"]
+    jobs = spec["jobs"]
+    os.makedirs(AUDIO_DIR, exist_ok=True)
+
+    want = {}
+    for item in jobs:
+        rel = item["f"].replace("/", os.sep)
+        full = os.path.normpath(os.path.join(AUDIO_DIR, rel))
+        want[full] = item
+
+    removed = 0
+    for root, dirs, files in os.walk(AUDIO_DIR, topdown=False):
+        for fn in files:
+            fp = os.path.normpath(os.path.join(root, fn))
+            if fn.endswith(".mp3") and fp not in want:
+                os.remove(fp)
+                removed += 1
+        for d in dirs:
+            dp = os.path.join(root, d)
+            if os.path.isdir(dp) and not os.listdir(dp):
+                os.rmdir(dp)
+
+    todo = [(full, item) for full, item in want.items() if not os.path.exists(full)]
+    print(f"清單 {len(want)} 段（聲音 {voice_name}），已有 {len(want) - len(todo)}，需錄 {len(todo)}，刪除舊檔 {removed}", flush=True)
+
+    stats = {"ok": 0, "todo": len(todo), "fail": []}
+    sem = asyncio.Semaphore(CONCURRENCY)
+    await asyncio.gather(*(record_one(sem, voice_name, item, full, stats) for full, item in todo))
+    print(f"錄製完成 {stats['ok']}，失敗 {len(stats['fail'])}", flush=True)
+    for t, e in stats["fail"][:20]:
+        print("  失敗：", t, e)
+
+    if todo and stats["fail"]:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
