@@ -333,6 +333,108 @@
     return templates[fKey];
   }
 
+  /* 完整 6 人稱變位表（yo / tú / él / nosotros / vosotros / ellos），涵蓋 5 大核心時態 */
+  const REFL_PRONS = ["me ", "te ", "se ", "nos ", "os ", "se "];
+  const IRREG_PRES6 = {
+    ser: ["soy", "eres", "es", "somos", "sois", "son"],
+    estar: ["estoy", "estás", "está", "estamos", "estáis", "están"],
+    ir: ["voy", "vas", "va", "vamos", "vais", "van"],
+    ver: ["veo", "ves", "ve", "vemos", "veis", "ven"]
+  };
+  const IRREG_PRET6 = {
+    ser: ["fui", "fuiste", "fue", "fuimos", "fuisteis", "fueron"],
+    ir: ["fui", "fuiste", "fue", "fuimos", "fuisteis", "fueron"],
+    ver: ["vi", "viste", "vio", "vimos", "visteis", "vieron"],
+    estar: ["estuve", "estuviste", "estuvo", "estuvimos", "estuvisteis", "estuvieron"],
+    tener: ["tuve", "tuviste", "tuvo", "tuvimos", "tuvisteis", "tuvieron"],
+    sostener: ["sostuve", "sostuviste", "sostuvo", "sostuvimos", "sostuvisteis", "sostuvieron"],
+    hacer: ["hice", "hiciste", "hizo", "hicimos", "hicisteis", "hicieron"],
+    poner: ["puse", "pusiste", "puso", "pusimos", "pusisteis", "pusieron"],
+    proponer: ["propuse", "propusiste", "propuso", "propusimos", "propusisteis", "propusieron"],
+    suponer: ["supuse", "supusiste", "supuso", "supusimos", "supusisteis", "supusieron"],
+    poder: ["pude", "pudiste", "pudo", "pudimos", "pudisteis", "pudieron"],
+    querer: ["quise", "quisiste", "quiso", "quisimos", "quisisteis", "quisieron"],
+    saber: ["supe", "supiste", "supo", "supimos", "supisteis", "supieron"],
+    traer: ["traje", "trajiste", "trajo", "trajimos", "trajisteis", "trajeron"],
+    conducir: ["conduje", "condujiste", "condujo", "condujimos", "condujisteis", "condujeron"],
+    leer: ["leí", "leíste", "leyó", "leímos", "leísteis", "leyeron"],
+    freír: ["freí", "freíste", "frió", "freímos", "freísteis", "frieron"]
+  };
+  const IRREG_IMP6 = {
+    ser: ["era", "eras", "era", "éramos", "erais", "eran"],
+    ir: ["iba", "ibas", "iba", "íbamos", "ibais", "iban"],
+    ver: ["veía", "veías", "veía", "veíamos", "veíais", "veían"]
+  };
+  const IRREG_SUBJ6 = {
+    ser: ["sea", "seas", "sea", "seamos", "seáis", "sean"],
+    estar: ["esté", "estés", "esté", "estemos", "estéis", "estén"],
+    ir: ["vaya", "vayas", "vaya", "vayamos", "vayáis", "vayan"],
+    saber: ["sepa", "sepas", "sepa", "sepamos", "sepáis", "sepan"]
+  };
+
+  function buildSixPersons(cls, raw) {
+    const { base, end, refl } = cls;
+    const stem = base.slice(0, -2);
+    const wrap = arr => refl ? arr.map((f, i) => REFL_PRONS[i] + f) : arr;
+    if (IMPERSONAL.has(base)) {
+      return [
+        { tense: "現在式", forms: ["—", "—", raw.p3, "—", "—", "—"] },
+        { tense: "簡單過去", forms: ["—", "—", raw.i3, "—", "—", "—"] },
+        { tense: "過去未完成", forms: ["—", "—", raw.imp1, "—", "—", "—"] },
+        { tense: "未來式", forms: ["—", "—", raw.f1, "—", "—", "—"] },
+        { tense: "現在虛擬式", forms: ["—", "—", raw.s1, "—", "—", "—"] }
+      ];
+    }
+    /* Presente */
+    let pres;
+    if (IRREG_PRES6[base]) pres = IRREG_PRES6[base];
+    else {
+      const p3Stem = raw.p3.slice(0, -1);
+      const nos = end === "ar" ? stem + "amos" : end === "er" ? stem + "emos" : (base === "freír" ? "freímos" : stem + "imos");
+      const vos = end === "ar" ? stem + "áis" : end === "er" ? stem + "éis" : (base === "freír" ? "freís" : stem + "ís");
+      pres = [raw.p1, p3Stem + (end === "ar" ? "as" : "es"), raw.p3, nos, vos, raw.p3 + "n"];
+    }
+    /* Indefinido */
+    let pret;
+    if (IRREG_PRET6[base]) pret = IRREG_PRET6[base];
+    else {
+      const p3Stem = (end === "ir" && (STEM_E_IE.has(base) || STEM_E_I.has(base) || base === "dormir"))
+        ? raw.i3.slice(0, -2) : stem;
+      pret = end === "ar"
+        ? [raw.i1, stem + "aste", raw.i3, stem + "amos", stem + "asteis", stem + "aron"]
+        : [raw.i1, stem + "iste", raw.i3, stem + "imos", stem + "isteis", p3Stem + "ieron"];
+    }
+    /* Imperfecto */
+    let imp;
+    if (IRREG_IMP6[base]) imp = IRREG_IMP6[base];
+    else if (end === "ar") imp = [stem + "aba", stem + "abas", stem + "aba", stem + "ábamos", stem + "abais", stem + "aban"];
+    else imp = [stem + "ía", stem + "ías", stem + "ía", stem + "íamos", stem + "íais", stem + "ían"];
+    /* Futuro */
+    const fStem = raw.f1.slice(0, -1);
+    const fut = [fStem + "é", fStem + "ás", fStem + "á", fStem + "emos", fStem + "éis", fStem + "án"];
+    /* Subjuntivo */
+    let subj;
+    if (IRREG_SUBJ6[base]) subj = IRREG_SUBJ6[base];
+    else {
+      const sStem = raw.s1.slice(0, -1);
+      const v = end === "ar" ? "e" : "a";
+      let nosStem = sStem;
+      if (STEM_E_IE.has(base) || STEM_O_UE.has(base) || base === "volver" || base === "devolver" || base === "jugar" || base === "poder" || base === "querer" || base === "soler") {
+        if (end === "ir") nosStem = replaceLast(orthoBeforeE(stem, end), STEM_O_UE.has(base) ? "o" : "e", STEM_O_UE.has(base) ? "u" : "i");
+        else nosStem = orthoBeforeE(stem, end);
+      } else if (base === "dormir") nosStem = "durm";
+      else if (IAR_ACCENT.has(base) || base === "prohibir") nosStem = stem;
+      subj = [sStem + v, sStem + v + "s", sStem + v, nosStem + v + "mos", nosStem + (v === "e" ? "éis" : "áis"), sStem + v + "n"];
+    }
+    return [
+      { tense: "現在式", forms: wrap(pres) },
+      { tense: "簡單過去", forms: wrap(pret) },
+      { tense: "過去未完成", forms: wrap(imp) },
+      { tense: "未來式", forms: wrap(fut) },
+      { tense: "現在虛擬式", forms: wrap(subj) }
+    ];
+  }
+
   function conjugate(w) {
     const cls = classify(w);
     if (!cls) return null;
@@ -384,7 +486,8 @@
       e: cls.raw,
       rule: raw.rule,
       forms,
-      list
+      list,
+      table: buildSixPersons(cls, raw)
     };
   }
 

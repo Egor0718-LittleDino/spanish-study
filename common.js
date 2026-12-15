@@ -19,10 +19,11 @@ J.today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.
 J.EXAM = "2027-07-09";
 J.daysTo = iso => Math.ceil((new Date(iso + "T00:00:00") - new Date(J.today() + "T00:00:00")) / 864e5);
 
-/* wrong-word book & grammar wrong book (with timestamps & tombstones for cross-device cloud sync) */
+/* wrong-word book, grammar wrong book, 31-week plan & personal notes (with timestamps for cross-device cloud sync) */
 const WK = "es.wrong.v1";
 const GWK = "es.gwrong.v1";
 const PK = "es.plan.done.v1";
+const NK = "es.notes.v1";
 function readWrongRaw(key) { return J.load(key, {}); }
 function activeWrong(key) {
   const raw = readWrongRaw(key), out = {};
@@ -80,6 +81,55 @@ function mergePlanStore(remote) {
     }
   }
   if (changed) J.save(PK, raw);
+  return changed;
+}
+
+/* 個人「我的筆記」生字庫（支援新增／刪除、七次 SRS 與跨裝置雲端同步） */
+J.notesRaw = () => J.load(NK, {});
+J.notes = () => {
+  const raw = J.notesRaw();
+  return Object.entries(raw)
+    .filter(([, v]) => v && !v.del && v.e && v.m)
+    .sort((a, b) => (Number(b[1].u) || 0) - (Number(a[1].u) || 0))
+    .map(([id, v]) => ({ id, e: v.e, r: v.r || "loc.", m: v.m, l: "note", x: v.x || "", xz: v.xz || "", n: v.n || "", g: v.g || "我的筆記", u: v.u || 0 }));
+};
+J.addNote = item => {
+  if (!item || !item.e || !item.m) return null;
+  const raw = J.notesRaw();
+  const id = item.id || ("n_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+  raw[id] = {
+    e: String(item.e).trim(),
+    r: String(item.r || "loc.").trim(),
+    m: String(item.m).trim(),
+    x: String(item.x || "").trim(),
+    xz: String(item.xz || "").trim(),
+    n: String(item.n || "").trim(),
+    g: String(item.g || J.today().slice(5)).trim(),
+    u: Date.now()
+  };
+  J.save(NK, raw);
+  J.fish && J.fish.scheduleCloudSync();
+  return id;
+};
+J.delNote = id => {
+  const raw = J.notesRaw();
+  if (!raw[id]) return;
+  raw[id] = { del: 1, u: Date.now() };
+  J.save(NK, raw);
+  J.fish && J.fish.scheduleCloudSync();
+};
+function mergeNotesStore(remote) {
+  if (!remote || typeof remote !== "object") return false;
+  const raw = J.notesRaw(); let changed = false;
+  for (const k in remote) {
+    const r = remote[k]; if (!r || typeof r !== "object") continue;
+    const cur = raw[k];
+    const ru = Number(r.u) || 0, cu = Number(cur?.u) || 0;
+    if (!cur || ru > cu) {
+      if (JSON.stringify(cur || null) !== JSON.stringify(r)) { raw[k] = r; changed = true; }
+    }
+  }
+  if (changed) J.save(NK, raw);
   return changed;
 }
 
@@ -247,6 +297,10 @@ async function clipHash(text) {
   return h;
 }
 
+const AK = "es.accent";
+J.accent = () => (J.load(AK, "es") === "mx" ? "mx" : "es");
+J.setAccent = a => { J.save(AK, a === "mx" ? "mx" : "es"); document.dispatchEvent(new Event("es-accent")); };
+
 const player = new Audio();
 player.preload = "auto";
 const clipBlobCache = new Map();
@@ -261,14 +315,17 @@ function loadAudioIndex() {
       .then(d => {
         const dirs = (d && Array.isArray(d.dirs)) ? d.dirs : [];
         const files = (d && d.files && typeof d.files === "object") ? d.files : {};
-        audioIndex = { dirs, files };
+        const mx = (d && d.mx && typeof d.mx === "object") ? d.mx : {};
+        audioIndex = { dirs, files, mx };
         return audioIndex;
       });
   }
   return audioIndexPromise;
 }
-function resolveClipPath(h, idx) {
-  const rec = idx && idx.files && idx.files[h];
+J.audioIndex = loadAudioIndex;
+function resolveClipPath(h, idx, useMx) {
+  const map = useMx ? (idx && idx.mx) : (idx && idx.files);
+  const rec = map && map[h];
   if (!rec) return null;
   const dir = idx.dirs[rec[0]];
   if (!dir) return null;
@@ -291,19 +348,20 @@ function playUrlOnce(url, speed, mySeq) {
     });
   });
 }
-async function fetchClipUrl(h, idx) {
-  if (!h || clipMissing.has(h)) return null;
-  const cached = clipBlobCache.get(h);
+async function fetchClipUrl(h, idx, useMx) {
+  const ck = (useMx ? "mx:" : "es:") + h;
+  if (!h || clipMissing.has(ck)) return null;
+  const cached = clipBlobCache.get(ck);
   if (cached) return cached;
-  const relPath = resolveClipPath(h, idx);
-  if (!relPath) { clipMissing.add(h); return null; }
+  const relPath = resolveClipPath(h, idx, useMx);
+  if (!relPath) { clipMissing.add(ck); return null; }
   try {
     const res = await fetch(relPath);
-    if (!res.ok) { clipMissing.add(h); return null; }
+    if (!res.ok) { clipMissing.add(ck); return null; }
     const blob = await res.blob();
-    if (blob.size < 400) { clipMissing.add(h); return null; }
+    if (blob.size < 400) { clipMissing.add(ck); return null; }
     const url = URL.createObjectURL(blob);
-    clipBlobCache.set(h, url);
+    clipBlobCache.set(ck, url);
     return url;
   } catch (e) {
     return null;
@@ -356,22 +414,28 @@ J.say = async (key, pack, text, rate, opt) => {
   const mySeq = ++playSeq;
   stopAudio();
 
-  /* 1. 若未手動強制指定裝置語音，優先播放微軟標準西語預錄神經語音 MP3（零卡頓、跨裝置一致） */
+  /* 1. 優先播放微軟預錄神經語音 MP3（支援 🇪🇸 西班牙 Elvira 與 🇲🇽 拉美 Dalia 雙口音！） */
   const customVoice = J.load(VK, "");
   if (!customVoice) {
     const idx = await loadAudioIndex();
     if (mySeq !== playSeq) return;
-    const speed = (rate && rate < 0.85) ? 0.76 : 1.0;
+    const speed = (rate && rate < 0.85) ? 0.76 : (rate && rate > 1.05 ? rate : 1.0);
+    const wantMx = (opt && opt.accent ? opt.accent : J.accent()) === "mx";
     const cands = [...new Set([spoken, spoken.toLowerCase(), spoken.charAt(0).toUpperCase() + spoken.slice(1)])];
-    for (const c of cands) {
-      const h = await clipHash(c);
-      if (mySeq !== playSeq) return;
-      if (idx && idx.files[h]) {
-        const url = await fetchClipUrl(h, idx);
+    const order = wantMx ? [true, false] : [false];
+    for (const useMx of order) {
+      const map = useMx ? (idx && idx.mx) : (idx && idx.files);
+      if (!map) continue;
+      for (const c of cands) {
+        const h = await clipHash(c);
         if (mySeq !== playSeq) return;
-        if (url) {
-          try { await playUrlOnce(url, speed, mySeq); return; } catch (e) {}
+        if (map[h]) {
+          const url = await fetchClipUrl(h, idx, useMx);
           if (mySeq !== playSeq) return;
+          if (url) {
+            try { await playUrlOnce(url, speed, mySeq); return; } catch (e) {}
+            if (mySeq !== playSeq) return;
+          }
         }
       }
     }
@@ -379,22 +443,51 @@ J.say = async (key, pack, text, rate, opt) => {
   /* 2. 動態變位或自選裝置聲音 → 備援裝置西語語音 */
   if (mySeq === playSeq) J.speak(spoken, rate, opt);
 };
-J.saySentence = (t, rate) => J.say(t, null, t, rate, { sentence: true });
-J.sayWord = (w, rate) => J.say(w.e, null, w.e, rate);
+/* 循序無縫播放多個音檔片段（供 0–1,000,000 數字與時間聽力使用） */
+J.saySeq = async (parts, rate, opt) => {
+  if (!voiceOn || !Array.isArray(parts) || !parts.length) return;
+  const mySeq = ++playSeq;
+  stopAudio();
+  const idx = await loadAudioIndex();
+  if (mySeq !== playSeq) return;
+  const speed = (rate && rate < 0.85) ? 0.8 : 1.0;
+  const wantMx = (opt && opt.accent ? opt.accent : J.accent()) === "mx";
+  const urls = [];
+  for (const part of parts) {
+    const sp = toSpokenSpanish(part);
+    const h = await clipHash(sp);
+    if (mySeq !== playSeq) return;
+    let u = wantMx ? await fetchClipUrl(h, idx, true) : null;
+    if (!u) u = await fetchClipUrl(h, idx, false);
+    if (!u) { if (mySeq === playSeq) J.speak(parts.join(" "), rate); return; }
+    urls.push(u);
+  }
+  for (const u of urls) {
+    if (mySeq !== playSeq) return;
+    try { await playUrlOnce(u, speed, mySeq); } catch (e) { break; }
+  }
+};
+J.saySentence = (t, rate, opt) => J.say(t, null, t, rate, { ...(opt || {}), sentence: true });
+J.sayWord = (w, rate, opt) => J.say(w.e, null, w.e, rate, opt);
 J.voiceBtn = el => {
   const set = () => { el.textContent = "發音：" + (voiceOn ? "開" : "關"); el.setAttribute("aria-pressed", voiceOn); };
   set(); el.addEventListener("click", () => { voiceOn = !voiceOn; J.save("es.voice", voiceOn); set(); if (!voiceOn) { ++playSeq; stopAudio(); } });
+  const accBtn = document.createElement("button"); accBtn.type = "button"; accBtn.className = "btn sm";
+  const setAcc = () => { accBtn.textContent = J.accent() === "mx" ? "🇲🇽 拉美腔 Dalia" : "🇪🇸 西班牙腔 Elvira"; accBtn.setAttribute("aria-pressed", J.accent() === "mx"); };
+  setAcc();
+  accBtn.addEventListener("click", () => { J.setAccent(J.accent() === "mx" ? "es" : "mx"); setAcc(); J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."); });
+  document.addEventListener("es-accent", setAcc);
   const sel = document.createElement("select"); sel.className = "voice-pick"; sel.setAttribute("aria-label", "選擇西語聲音");
   const test = document.createElement("button"); test.type = "button"; test.className = "btn sm"; test.textContent = "試聽";
   const fill = () => {
     const vs = esVoices, want = J.load(VK, "");
-    sel.innerHTML = `<option value="">預錄神經語音（es-ES-ElviraNeural）</option>` +
+    sel.innerHTML = `<option value="">預錄神經語音（西班牙／拉美雙口音）</option>` +
       vs.map(v => `<option value="${J.esc(v.name)}"${v.name === want ? " selected" : ""}>裝置：${J.esc(v.name.replace(/^Microsoft\s+/, ""))}（${J.esc(v.lang)}）</option>`).join("");
   };
   fill(); document.addEventListener("es-voices", fill);
   sel.addEventListener("change", () => { J.setVoice(sel.value); J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."); });
   test.addEventListener("click", () => J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."));
-  el.after(sel, test);
+  el.after(accBtn, sel, test);
 };
 
 /* word detail: 詞性說明＋例句（含播放鈕） */
@@ -432,7 +525,7 @@ J.bindDetail = (root, getWord) => root.addEventListener("click", e => {
 
 /* nav */
 J.nav = active => {
-  const items = [["index.html", "首頁"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["news.html", "新聞"], ["plan.html", "計畫"]];
+  const items = [["index.html", "首頁"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
   const el = document.createElement("header"); el.className = "top";
   el.innerHTML = `<a class="brand" href="index.html"><span class="seal" lang="es">Ñ</span><span>西語 DELE B2 學習站</span></a>
   <nav class="nav" aria-label="主選單">${items.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
@@ -573,7 +666,8 @@ const fish = J.fish = {
       gramSrs: J.gsrs ? J.gsrs.exportCompact() : {},
       wrong: J.wrongRaw(),
       gwrong: J.gwrongRaw(),
-      planDone: J.planDoneRaw()
+      planDone: J.planDoneRaw(),
+      notes: J.notesRaw()
     };
   },
   applyCloud(cloud) {
@@ -584,6 +678,7 @@ const fish = J.fish = {
     if (cloud.wrong && mergeWrongStore(WK, cloud.wrong)) changed = true;
     if (cloud.gwrong && mergeWrongStore(GWK, cloud.gwrong)) changed = true;
     if (cloud.planDone && mergePlanStore(cloud.planDone)) changed = true;
+    if (cloud.notes && mergeNotesStore(cloud.notes)) changed = true;
     if (changed) {
       try { window.dispatchEvent(new CustomEvent("es-cloud-sync")); } catch (e) {}
     }

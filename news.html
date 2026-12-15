@@ -5,17 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<title>每日新聞｜西語 DELE B2 學習站</title>
+<title>每日新聞語音報導｜西語 DELE B2 學習站</title>
 <style>
 .todaii{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;align-items:center;margin-top:16px;border:2px solid var(--ai);background:linear-gradient(135deg,var(--surface),var(--ai-soft))}
 @media(max-width:620px){.todaii{grid-template-columns:1fr}}
-.todaii h2{margin:0 0 4px;font-size:1.2rem}
+.todaii h2{margin:0 0 4px;font-size:1.15rem}
 .todaii p{margin:0;color:var(--muted)}
 .todaii .btns{justify-content:flex-end}
 .todaii .cnt{font-size:14px;color:var(--ink);margin-top:6px}
-.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:15px}
 .day{margin-top:26px}
 .day>h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
@@ -38,18 +37,38 @@ td.r{color:var(--muted);white-space:nowrap}
 .gr li{background:var(--sunk);border-radius:10px;padding:8px 10px;font-size:15px}
 .gr span{display:block;font-family:var(--font-jps);margin-top:2px}
 .sub{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em;margin:4px 0 -2px}
+/* 語音報導播放器＋盲聽模式（對標日語站 news.html） */
+.rp{background:var(--ai-soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rp-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rp-play{width:52px;height:52px;background:var(--ai);color:var(--ai-ink);border-color:var(--ai)}
+.rp-play svg{width:24px;height:24px}
+.rp-play.on{animation:rpPulse 1.4s ease-in-out infinite}
+@keyframes rpPulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--ai) 22%,transparent)}}
+@media(prefers-reduced-motion:reduce){.rp-play.on{animation:none}}
+.rp-top b{display:block;font-size:15px}
+.rp-top .stat{font-size:13px}
+.rp-bar{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ai) 18%,transparent);cursor:pointer;touch-action:manipulation}
+.rp-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:5px;background:var(--ai)}
+.rp-speed{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rp-speed span{font-size:13px;color:var(--muted);margin-right:2px}
+.rp-speed button{min-height:36px;min-width:52px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:600 14px/1 var(--font-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.rp-speed button[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:var(--ai-ink)}
+.rp details summary{cursor:pointer;font-size:14px;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.rp details p{margin:6px 0 0;font:500 16px/1.8 var(--font-jps)}
+.art.blind .s,.art.blind .tw,.art.blind .gr,.art.blind .sub,.art.blind .rp details{display:none}
+.art.blind .rp-blind-note{display:block}
+.rp-blind-note{display:none;font-size:13px;color:var(--ai);background:var(--surface);border-radius:10px;padding:8px 10px;border:1px dashed var(--ai)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>每日新聞</h1>
-<p class="lede">每天在 Todaii 讀 1 篇西語新聞，讀完回到這裡按「讀完了」，今日新聞就算達標並自動同步魚堡。</p>
+<h1>每日新聞語音報導</h1>
+<p class="lede">內建 <b>B1／B2 精選西語新聞語音報導</b>（支援西班牙／拉美雙口音、0.75×–1.5× 倍速調整與<b>一鍵盲聽模式</b>），並保留 Todaii 每日西語新聞外連打卡。</p>
 
 <section class="card todaii">
   <div>
-    <h2>Todaii 西語新聞</h2>
-    <p>以中文介面開啟 spanish.todaiinews.com。</p>
-    <ol class="steps"><li>開啟 Todaii，挑 1 篇新聞讀完並跟讀 3 句</li><li>把不會的字記下來，或加到 Todaii 單字本</li><li>回來按「讀完了」，今日新聞即達標並同步魚堡</li></ol>
+    <h2>Todaii 西語新聞 ＋ 本站精選報導</h2>
+    <p>聽完下方精選報導或到 spanish.todaiinews.com 讀 1 篇新聞，按「標記已讀」即自動同步魚堡！</p>
     <p class="cnt" id="tcnt"></p>
   </div>
   <div class="btns">
@@ -58,16 +77,29 @@ td.r{color:var(--muted);white-space:nowrap}
   </div>
 </section>
 
+<div class="bar" style="margin-top:14px">
+  <a class="btn p" href="vocab.html#news">練習全部新聞單字</a>
+  <div class="seg" id="nacc" role="group" aria-label="報導口音"></div>
+  <span class="stat" id="cnt"></span>
+</div>
+
 <div id="list"></div>
-<p class="note" id="lnote" hidden>點任一列會念出發音（連點兩下慢速）。級數欄是該字在本站字表中的級數，空白代表字表沒有。</p>
+<p class="note">「語音報導」點話筒可播放或暫停，拖點進度條可跳轉重聽；開啟「🎧 盲聽」會暫時隱藏摘要、原稿與單字表，建議先盲聽兩遍再打開原稿核對！點任一列單字可聽神經發音。</p>
 <div class="bar"><button type="button" class="btn sm" id="voice"></button></div>
 </div>
 <script src="srs.js"></script>
 <script src="common.js"></script>
 <script>
 (async () => {
-const { $, esc } = J;
+const { $, $$, esc } = J;
 J.nav("news.html"); J.voiceBtn($("#voice"));
+
+function renderAcc() {
+  J.seg($("#nacc"), [["es", "🇪🇸 西班牙報導"], ["mx", "🇲🇽 拉美報導"]], J.accent(), v => { J.setAccent(v); stopReport(); });
+}
+renderAcc();
+document.addEventListener("es-accent", renderAcc);
+
 const TKEY = "es.todaii.v1";
 const todayReads = () => Math.max(J.load(TKEY, {})[J.today()] || 0, (J.fish && J.fish.daily().news) || 0);
 const showCnt = () => { const n = todayReads(); $("#tcnt").innerHTML = n ? `今天已讀 <b>${n}</b> 篇 ✓` : "今天還沒讀"; $("#todaii-done").textContent = n ? "再讀完一篇・同步魚堡" : "✓ 讀完了・同步魚堡"; };
@@ -79,25 +111,147 @@ $("#todaii-done").addEventListener("click", () => {
   J.fish && J.fish.track("news", { id: "todaii-" + t + "-" + n });
   showCnt();
 });
-let N = []; try { N = await J.data("news"); } catch (e) { N = []; }
-if (!N.length) return;
-$("#lnote").hidden = false;
+
+let N = [];
+try { N = await J.data("news"); } catch (e) { $("#cnt").textContent = "資料載入失敗，請重新整理頁面。"; return; }
 const days = [...new Set(N.map(a => a.d))];
-const art = (a, idx) => { const nid = a.d + "#" + idx; const read = J.fish && J.fish.isNewsRead(nid); return `<article class="card art">
-  <div class="btns" style="align-items:center"><span class="lv ${esc(a.l)}">${esc(a.l)}</span><button type="button" class="btn sm news-read-btn ${read ? "done" : ""}" data-nread="${esc(nid)}">${read ? "✓ 已讀並同步" : "標記已讀・同步魚堡"}</button></div>
-  <h3 class="t" lang="es"><a href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.t)}</a></h3>
-  <p class="s">${esc(a.s)}</p>
-  <div class="sub">單字 ${a.v.length}</div>
-  <div class="tw"><table><thead><tr><th>單字</th><th>詞性</th><th>中文</th><th>級數</th></tr></thead><tbody>
-  ${a.v.map(w => `<tr data-say="${esc(w.e)}"><td class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span>${esc(w.e)}</td><td class="r">${esc(w.r)}</td><td>${esc(w.m)}</td><td>${w.j ? `<span class="lv ${esc(w.j)}">${esc(w.j)}</span>` : ""}</td></tr>`).join("")}
-  </tbody></table></div>
-  ${(a.g || []).length ? `<div class="sub">文法</div><ul class="gr">${a.g.map(g => `<li><b lang="es">${esc(g.p)}</b><span lang="es">${esc(g.ex)}</span></li>`).join("")}</ul>` : ""}
-</article>`; };
-$("#list").innerHTML = days.map(d => `<section class="day"><h2>${d}${d === J.today() ? ` <span class="tag">今天</span>` : ""}</h2><div class="arts">${N.filter(a => a.d === d).map((a, i) => art(a, i)).join("")}</div></section>`).join("");
-$("#list").addEventListener("click", e => {
+const SPEEDS = [0.75, 1, 1.25, 1.5];
+let rpRate = J.load("es.rprate", 1); if (!SPEEDS.includes(rpRate)) rpRate = 1;
+$("#cnt").innerHTML = `共 <b>${days.length}</b> 天・<b>${N.length}</b> 篇・<b>${N.reduce((s, a) => s + a.v.length, 0)}</b> 字`;
+
+/* 語音報導專用獨立播放器（支援暫停、進度拖拉與倍速） */
+const rpAudio = new Audio();
+let rpBox = null, rpKey = "";
+const fmtT = s => !isFinite(s) ? "0:00" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function stopReport() {
+  try { rpAudio.pause(); } catch (e) {}
+  if (rpBox) {
+    const btn = $(".rp-play", rpBox); if (btn) btn.classList.remove("on");
+    const tm = $(".rp-time", rpBox); if (tm && !rpAudio.currentTime) tm.textContent = "點話筒開始播放";
+  }
+}
+J.registerAudioStopper(stopReport);
+rpAudio.addEventListener("timeupdate", () => {
+  if (!rpBox || !rpAudio.duration) return;
+  const pct = Math.min(100, (rpAudio.currentTime / rpAudio.duration) * 100);
+  const bar = $(".rp-bar", rpBox), fill = $(".rp-bar i", rpBox), tm = $(".rp-time", rpBox);
+  if (fill) fill.style.width = pct.toFixed(1) + "%";
+  if (bar) bar.setAttribute("aria-valuenow", Math.round(pct));
+  if (tm) tm.textContent = `${fmtT(rpAudio.currentTime)} / ${fmtT(rpAudio.duration)}（${J.accent() === "mx" ? "拉美" : "西班牙"} ${rpRate}×）`;
+});
+rpAudio.addEventListener("ended", () => {
+  if (rpBox) { const btn = $(".rp-play", rpBox); if (btn) btn.classList.remove("on"); }
+});
+
+async function resolveReportUrl(text) {
+  const idx = await J.audioIndex();
+  const spoken = J.toSpoken(text);
+  const wantMx = J.accent() === "mx";
+  const k = "f|" + spoken;
+  let h = "";
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(k));
+      h = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    }
+  } catch (e) {}
+  if (!h || !idx) return null;
+  const order = wantMx ? [idx.mx, idx.files] : [idx.files];
+  for (const map of order) {
+    const rec = map && map[h];
+    if (rec && idx.dirs[rec[0]]) return `audio/${idx.dirs[rec[0]]}/${rec[1]}_${h.slice(0, 8)}.mp3`;
+  }
+  return null;
+}
+
+const art = (a, idx) => {
+  const nid = a.d + "#" + idx;
+  const read = J.fish && J.fish.isNewsRead(nid);
+  return `<article class="card art">
+    <div class="btns" style="align-items:center"><span class="lv ${esc(a.l)}">${esc(a.l)}</span><button type="button" class="btn sm news-read-btn ${read ? "done" : ""}" data-nread="${esc(nid)}">${read ? "✓ 已讀並同步" : "標記已讀・同步魚堡"}</button></div>
+    <h3 class="t" lang="es"><a href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.t)}</a></h3>
+    <p class="s">${esc(a.s)}</p>
+    ${a.rp ? `<div class="rp" data-rpidx="${idx}" data-rpday="${esc(a.d)}"><div class="rp-top"><button type="button" class="mic rp-play" aria-label="播放或暫停語音報導">${J.icon.mic}</button><div><b>語音報導（${esc(a.l)}）</b><span class="stat rp-time">點話筒開始播放</span></div><button type="button" class="btn sm rp-blind" aria-pressed="false" style="margin-left:auto">🎧 盲聽</button></div>
+      <div class="rp-blind-note">盲聽練習中：摘要、原稿與單字表已暫時隱藏，專心聽兩遍後再點「結束盲聽」核對！</div>
+      <div class="rp-bar" role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i></div>
+      <div class="rp-speed" role="group" aria-label="播放速度"><span>倍速</span>${SPEEDS.map(v => `<button type="button" data-rate="${v}" aria-pressed="${v === rpRate}">${v}×</button>`).join("")}</div>
+      <details><summary>看報導原稿</summary><p lang="es">${esc(a.rp)}</p></details></div>` : ""}
+    <div class="sub">單字 ${a.v.length}</div>
+    <div class="tw"><table><thead><tr><th>單字</th><th>詞性</th><th>中文</th><th>級數</th></tr></thead><tbody>
+    ${a.v.map(w => `<tr data-say="${esc(w.e)}"><td class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span>${esc(w.e)}</td><td class="r">${esc(w.r)}</td><td>${esc(w.m)}</td><td>${w.j ? `<span class="lv ${esc(w.j)}">${esc(w.j)}</span>` : ""}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${(a.g || []).length ? `<div class="sub">文法</div><ul class="gr">${a.g.map(g => `<li><b lang="es">${esc(g.p)}</b><span lang="es">${esc(g.ex)}</span></li>`).join("")}</ul>` : ""}
+  </article>`;
+};
+
+const artMap = new Map();
+$("#list").innerHTML = days.map(d => {
+  const list = N.filter(a => a.d === d);
+  list.forEach((a, i) => artMap.set(d + "#" + i, a));
+  return `<section class="day"><h2>${d}${d === J.today() ? ` <span class="tag">今天</span>` : ""}</h2><div class="arts">${list.map((a, i) => art(a, i)).join("")}</div></section>`;
+}).join("");
+
+$("#list").addEventListener("click", async e => {
   const rb = e.target.closest("button[data-nread]");
-  if (rb) { rb.classList.add("done"); rb.textContent = "✓ 已讀並同步"; J.fish && J.fish.track("news", { id: rb.dataset.nread }); return; }
-  const r = e.target.closest("tr[data-say]"); if (r && !e.target.closest("a")) { J.say(r.dataset.say, null, r.dataset.say, J.tapRate(r)); J.fish && J.fish.track("studyWord", { key: r.dataset.say }); }
+  if (rb) { rb.classList.add("done"); rb.textContent = "✓ 已讀並同步"; J.fish && J.fish.track("news", { id: rb.dataset.nread }); showCnt(); return; }
+
+  const blindBtn = e.target.closest(".rp-blind");
+  if (blindBtn) {
+    const card = blindBtn.closest(".art");
+    const on = card.classList.toggle("blind");
+    blindBtn.setAttribute("aria-pressed", on);
+    blindBtn.textContent = on ? "👁️ 結束盲聽" : "🎧 盲聽";
+    return;
+  }
+
+  const spBtn = e.target.closest(".rp-speed button[data-rate]");
+  if (spBtn) {
+    rpRate = Number(spBtn.dataset.rate) || 1;
+    J.save("es.rprate", rpRate);
+    $$(".rp-speed button[data-rate]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.rate) === rpRate));
+    try { rpAudio.preservesPitch = true; rpAudio.webkitPreservesPitch = true; rpAudio.playbackRate = rpRate; } catch (err) {}
+    return;
+  }
+
+  const bar = e.target.closest(".rp-bar");
+  if (bar && rpBox && bar.closest(".rp") === rpBox && rpAudio.duration) {
+    const r = bar.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    rpAudio.currentTime = frac * rpAudio.duration;
+    return;
+  }
+
+  const playBtn = e.target.closest(".rp-play");
+  if (playBtn) {
+    const box = playBtn.closest(".rp");
+    const key = box.dataset.rpday + "#" + box.dataset.rpidx;
+    const item = artMap.get(key);
+    if (!item || !item.rp) return;
+    const wantKey = key + "|" + J.accent();
+    if (rpKey === wantKey && !rpAudio.paused) {
+      rpAudio.pause(); playBtn.classList.remove("on"); return;
+    }
+    if (rpKey === wantKey && rpAudio.src && rpAudio.currentTime > 0 && rpAudio.currentTime < rpAudio.duration) {
+      J.stopAudio(true); rpAudio.playbackRate = rpRate; rpAudio.play().catch(() => {}); playBtn.classList.add("on"); return;
+    }
+    J.stopAudio();
+    rpBox = box; rpKey = wantKey;
+    const tm = $(".rp-time", box); if (tm) tm.textContent = "載入報導音檔…";
+    const url = await resolveReportUrl(item.rp);
+    if (!url) { J.saySentence(item.rp, rpRate); return; }
+    rpAudio.src = url;
+    try { rpAudio.preservesPitch = true; rpAudio.webkitPreservesPitch = true; } catch (err) {}
+    rpAudio.playbackRate = rpRate;
+    rpAudio.currentTime = 0;
+    rpAudio.play().then(() => playBtn.classList.add("on")).catch(() => J.saySentence(item.rp, rpRate));
+    return;
+  }
+
+  const r = e.target.closest("tr[data-say]");
+  if (r && !e.target.closest("a")) {
+    J.say(r.dataset.say, null, r.dataset.say, J.tapRate(r));
+    J.fish && J.fish.track("studyWord", { key: r.dataset.say });
+  }
 });
 })();
 </script>

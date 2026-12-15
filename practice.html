@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>實戰聽力與句型排序｜西語 DELE B2 學習站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.ord-zh{font:700 clamp(18px,4.2vw,22px)/1.45 var(--font-body);margin:4px 0 8px}
+.ord-slot{min-height:66px;padding:12px;border:2px dashed var(--line);border-radius:14px;background:var(--sunk);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.ord-slot.ok{border-color:var(--ok);border-style:solid;background:var(--ok-soft)}
+.ord-slot.bad{border-color:var(--bad);border-style:solid;background:var(--bad-soft)}
+.ord-bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 0}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 13px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 17px/1.2 var(--font-jps);cursor:pointer;box-shadow:var(--press);transition:transform .12s,border-color .15s,background .15s}
+.chip:hover{border-color:var(--ai)}
+.chip:active{transform:translateY(2px)}
+.chip.used{opacity:.28;pointer-events:none;box-shadow:none}
+.chip.in-ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.chip.in-bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.chip.in-miss{border-color:var(--warn);background:var(--warn-soft);color:var(--warn);border-style:dashed}
+.diff-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;justify-content:center}
+.listen{display:flex;flex-direction:column;align-items:center;gap:10px}
+.acc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.dict-sent{font:600 clamp(18px,4.5vw,23px)/1.7 var(--font-jps);margin:8px 0}
+.dict-sent .blank{display:inline-block;min-width:4em;border-bottom:2.5px solid var(--ai);color:var(--ai);font-weight:700;padding:0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>實戰聽力與句型排序</h1>
+<p class="lede">針對 DELE B2 兩大關鍵痛點設計：<b>90 句西語核心語序特訓（LCS 逐字糾錯）</b>、<b>0–100 萬數字／年份／時間聽力</b>，以及<b>西班牙 vs 拉美雙口音句子聽寫（Dictado）</b>。</p>
+
+<div class="acc-bar">
+  <div class="seg" id="acc" role="group" aria-label="口音切換"></div>
+  <span class="stat" id="acc-hint">切換西班牙卡斯提亞腔或墨西哥拉美腔，適應 DELE 多國口音！</span>
+</div>
+
+<div class="tabs" id="mode" role="group" aria-label="練習模式"></div>
+
+<section id="s-order">
+  <div class="vchips" id="ounits" role="group" aria-label="語序主題"></div>
+  <div class="quiz" id="obox"></div>
+  <div class="foot">
+    <span class="stat" id="ost"></span>
+    <div class="btns">
+      <button type="button" class="btn" id="oclear">清空重排</button>
+      <button type="button" class="btn" id="oskip">跳過</button>
+      <button type="button" class="btn p" id="ocheck">核對語序</button>
+      <button type="button" class="btn p" id="onext" hidden>下一句</button>
+    </div>
+  </div>
+  <p class="note">點擊下方單字卡排成完整西語句子；核對時採用 LCS 演算法精準標出「正確（綠）」「位置錯（紅）」與「遺漏（橘）」，答對自動累計魚堡文法進度！</p>
+</section>
+
+<section id="s-num" hidden>
+  <div class="vchips" id="nranges" role="group" aria-label="數字範圍"></div>
+  <div class="quiz" id="nbox"></div>
+  <div class="foot">
+    <span class="stat" id="nst"></span>
+    <div class="btns">
+      <button type="button" class="btn" id="nskip">跳過</button>
+      <button type="button" class="btn p" id="nnext">下一題</button>
+    </div>
+  </div>
+  <p class="note">涵蓋 DELE 聽力最高頻陷阱：quinientos (500)、setecientos (700)、novecientos (900)、年份 19xx/20xx 與 24 小時制時間表達。</p>
+</section>
+
+<section id="s-dict" hidden>
+  <div class="vchips" id="dunits" role="group" aria-label="聽寫主題"></div>
+  <div class="bar" style="margin-top:0">
+    <label class="chk"><input type="checkbox" id="dblind"> 全句盲聽（隱藏提示字）</label>
+  </div>
+  <div class="quiz" id="dbox"></div>
+  <div class="foot">
+    <span class="stat" id="dst"></span>
+    <div class="btns">
+      <button type="button" class="btn" id="dskip">跳過</button>
+      <button type="button" class="btn p" id="dnext">下一題</button>
+    </div>
+  </div>
+  <p class="note">結合聽力與拼字重音：聽完整神經語音後，用鍵盤或下方重音快捷鍵打出空格內的關鍵字（嚴格比對重音符號）。</p>
+</section>
+
+<div class="foot"><span></span><div class="btns"><button type="button" class="btn sm" id="voice"></button></div></div>
+</div>
+<script src="srs.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+const { $, esc, shuffle } = J;
+J.nav("practice.html");
+J.voiceBtn($("#voice"));
+
+let P;
+try { P = await J.data("practice"); }
+catch (e) { $("#obox").innerHTML = `<p class="empty">資料載入失敗，請重新整理頁面。</p>`; return; }
+
+/* 雙口音切換條 */
+function renderAccentBar() {
+  J.seg($("#acc"), [["es", "🇪🇸 西班牙腔（Elvira）"], ["mx", "🇲🇽 拉美腔（Dalia）"]], J.accent(), v => {
+    J.setAccent(v);
+    J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte.");
+  });
+}
+renderAccentBar();
+document.addEventListener("es-accent", renderAccentBar);
+
+const MODES = [["order", "🧩 句型排序特訓"], ["num", "🔢 數字與時間聽力"], ["dict", "🎧 句子聽寫（Dictado）"]];
+let mode = "order", oUnit = "all", dUnit = "all", nRange = "100";
+const h = location.hash.slice(1).toLowerCase();
+if (h === "num" || h === "numbers" || h === "listen") mode = "num";
+else if (h === "dict" || h === "dictado") mode = "dict";
+
+/* ---------- 1. 句型排序特訓（含 LCS 逐字比對） ---------- */
+let oQueue = [], oCur = null, oTokens = [], oPicked = [], oDone = false, oRight = 0, oTotal = 0;
+
+function lcsMatchIndices(target, user) {
+  const m = target.length, n = user.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = target[i - 1] === user[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  const okT = new Set(), okU = new Set();
+  let i = m, j = n;
+  while (i > 0 && j > 0) {
+    if (target[i - 1] === user[j - 1]) { okT.add(i - 1); okU.add(j - 1); i--; j--; }
+    else if (dp[i - 1][j] >= dp[i][j - 1]) i--;
+    else j--;
+  }
+  return { okT, okU };
+}
+
+function renderOrderUnits() {
+  const chips = [["all", `全部 (${P.sentences.length})`], ...P.units.map(u => [u.id, `${u.name} (${P.sentences.filter(s => s.u === u.id).length})`])];
+  $("#ounits").innerHTML = chips.map(([v, t]) => `<button type="button" data-ou="${v}" aria-pressed="${oUnit === v}">${t}</button>`).join("");
+}
+function oStat() { $("#ost").innerHTML = oTotal ? `答對 <b>${oRight}/${oTotal}</b> 句` : "依序點擊下方詞塊排出完整西語句子"; }
+
+function drawOrderBoard() {
+  const slot = $("#ord-slot"), bank = $("#ord-bank");
+  if (!slot || !bank) return;
+  slot.innerHTML = oPicked.length
+    ? oPicked.map((idx, pos) => `<button type="button" class="chip" data-rm="${pos}" lang="es">${esc(oTokens[idx])}</button>`).join("")
+    : `<span class="stat">點下方詞塊排進這裡（點已排詞塊可收回）</span>`;
+  bank.innerHTML = oTokens.map((tok, idx) => `<button type="button" class="chip ${oPicked.includes(idx) ? "used" : ""}" data-add="${idx}" lang="es">${esc(tok)}</button>`).join("");
+}
+
+function newOrder() {
+  renderOrderUnits();
+  const pool = oUnit === "all" ? P.sentences : P.sentences.filter(s => s.u === oUnit);
+  const ids = new Set(pool.map(s => s.id));
+  oQueue = oQueue.filter(s => ids.has(s.id));
+  if (!oQueue.length) oQueue = shuffle(pool);
+  oCur = oQueue.shift();
+  const cleanTokens = oCur.es.replace(/[¿?¡!.,;:]/g, "").split(/\s+/).filter(Boolean);
+  oTokens = shuffle(cleanTokens);
+  if (oTokens.join(" ") === cleanTokens.join(" ") && oTokens.length > 1) oTokens.reverse();
+  oPicked = [];
+  oDone = false;
+  $("#ocheck").hidden = false;
+  $("#oclear").hidden = false;
+  $("#onext").hidden = true;
+  const uObj = P.units.find(x => x.id === oCur.u);
+  $("#obox").innerHTML = `<div class="prompt">
+      <div class="ask">${esc(uObj ? uObj.name : "句型排序")} <span class="lv ${esc(oCur.l)}">${esc(oCur.l)}</span></div>
+      <div class="ord-zh">${esc(oCur.zh)}</div>
+      <div class="btns" style="justify-content:center;margin-top:6px"><button type="button" class="btn sm" id="o-hint-say">🔊 先聽一遍提示</button></div>
+    </div>
+    <div class="ord-slot" id="ord-slot"></div>
+    <div class="ord-bank" id="ord-bank"></div>
+    <div class="fb" id="ofb" hidden aria-live="polite"></div>`;
+  $("#o-hint-say").onclick = () => J.saySentence(oCur.es);
+  drawOrderBoard();
+  oStat();
+}
+
+$("#obox").addEventListener("click", e => {
+  if (oDone) return;
+  const add = e.target.closest("button[data-add]");
+  if (add) {
+    const idx = +add.dataset.add;
+    if (!oPicked.includes(idx)) { oPicked.push(idx); drawOrderBoard(); }
+    return;
+  }
+  const rm = e.target.closest("button[data-rm]");
+  if (rm) { oPicked.splice(+rm.dataset.rm, 1); drawOrderBoard(); }
+});
+$("#oclear").addEventListener("click", () => { if (!oDone) { oPicked = []; drawOrderBoard(); } });
+$("#ocheck").addEventListener("click", () => {
+  if (oDone || !oCur) return;
+  if (!oPicked.length) { J.toast("請先點選下方詞塊排進句子裡！"); return; }
+  oDone = true;
+  const target = oCur.es.replace(/[¿?¡!.,;:]/g, "").split(/\s+/).filter(Boolean);
+  const user = oPicked.map(i => oTokens[i]);
+  const ok = user.length === target.length && user.every((w, i) => w.toLowerCase() === target[i].toLowerCase());
+  const { okT, okU } = lcsMatchIndices(target.map(x => x.toLowerCase()), user.map(x => x.toLowerCase()));
+  const slot = $("#ord-slot");
+  slot.classList.add(ok ? "ok" : "bad");
+  slot.innerHTML = user.map((w, i) => `<span class="chip ${okU.has(i) ? "in-ok" : "in-bad"}" lang="es">${esc(w)}</span>`).join("");
+  const fb = $("#ofb");
+  fb.hidden = false;
+  fb.className = "fb " + (ok ? "ok" : "bad");
+  const diffHtml = ok ? "" : `<div class="diff-row">${target.map((w, i) => `<span class="chip ${okT.has(i) ? "in-ok" : "in-miss"}" lang="es">${esc(w)}</span>`).join("")}</div>`;
+  fb.innerHTML = `<p style="font-weight:700;color:${ok ? "var(--ok)" : "var(--bad)"}">${ok ? "✓ 語序完全正確！" : "✗ 語序有誤（上方紅框為錯位，下方橘虛框為遺漏位置）"}</p>
+    ${diffHtml}
+    <p style="margin-top:8px">${J.mic(`data-say-es="${esc(oCur.es)}" data-sent="1"`, "念完整例句")} <b lang="es" style="font-size:18px">${esc(oCur.es)}</b></p>
+    <p class="stat" style="margin-top:4px">💡 ${esc(oCur.tip)}</p>`;
+  $("#ocheck").hidden = true;
+  $("#oclear").hidden = true;
+  $("#onext").hidden = false;
+  oTotal++; if (ok) oRight++;
+  oStat();
+  J.saySentence(oCur.es);
+  J.fish && J.fish.track("grammar", { ok });
+});
+$("#onext").addEventListener("click", newOrder);
+$("#oskip").addEventListener("click", newOrder);
+$("#ounits").addEventListener("click", e => { const b = e.target.closest("button[data-ou]"); if (!b) return; oUnit = b.dataset.ou; oQueue = []; newOrder(); });
+
+/* ---------- 2. 西語數字・年份・時間聽力引擎（0–1,000,000） ---------- */
+const U0 = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+const TENS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+const HUNDS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+
+function numToParts(n, apocope = false) {
+  if (n === 0) return ["cero"];
+  if (n === 1000000) return ["un millón"];
+  const parts = [];
+  if (n >= 1000) {
+    const th = Math.floor(n / 1000);
+    if (th > 1) parts.push(...numToParts(th, true));
+    parts.push("mil");
+    n %= 1000;
+    if (n === 0) return parts;
+  }
+  if (n === 100) { parts.push("cien"); return parts; }
+  if (n > 100) { parts.push(HUNDS[Math.floor(n / 100)]); n %= 100; if (n === 0) return parts; }
+  if (n < 30) {
+    if (apocope && n === 1) parts.push("un");
+    else if (apocope && n === 21) parts.push("veintiún");
+    else parts.push(U0[n]);
+  } else {
+    parts.push(TENS[Math.floor(n / 10)]);
+    const r = n % 10;
+    if (r > 0) { parts.push("y"); parts.push(apocope && r === 1 ? "un" : U0[r]); }
+  }
+  return parts;
+}
+
+function makeNumberQuestion() {
+  if (nRange === "time") {
+    const h = 1 + Math.floor(Math.random() * 12);
+    const mins = [0, 5, 10, 15, 20, 25, 30, 40, 45, 50, 55];
+    const m = mins[Math.floor(Math.random() * mins.length)];
+    const buildTime = (hh, mm) => {
+      const disp = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      let speakH = hh, tail = [];
+      if (mm === 0) tail = ["en punto"];
+      else if (mm === 15) tail = ["y cuarto"];
+      else if (mm === 30) tail = ["y media"];
+      else if (mm < 35) tail = ["y", ...numToParts(mm)];
+      else {
+        speakH = hh === 12 ? 1 : hh + 1;
+        const rem = 60 - mm;
+        tail = rem === 15 ? ["menos cuarto"] : ["menos", ...numToParts(rem)];
+      }
+      const head = speakH === 1 ? ["es la una"] : ["son las", U0[speakH]];
+      const parts = [...head, ...tail];
+      return { label: disp, parts, text: parts.join(" ") };
+    };
+    const ans = buildTime(h, m);
+    const opts = [ans];
+    while (opts.length < 4) {
+      const dh = 1 + Math.floor(Math.random() * 12);
+      const dm = mins[Math.floor(Math.random() * mins.length)];
+      const cand = buildTime(dh, dm);
+      if (!opts.some(o => o.label === cand.label)) opts.push(cand);
+    }
+    return { ask: "聽西語報時，選出正確的時間", ans, opts: shuffle(opts) };
+  }
+  let gen;
+  if (nRange === "100") gen = () => Math.floor(Math.random() * 101);
+  else if (nRange === "10k") gen = () => 101 + Math.floor(Math.random() * 9899);
+  else if (nRange === "1m") gen = () => [10000, 15000, 25000, 50000, 120000, 250000, 500000, 750000, 1000000][Math.floor(Math.random() * 9)] + (Math.random() < 0.5 ? Math.floor(Math.random() * 900) : 0);
+  else gen = () => 1945 + Math.floor(Math.random() * 85); // 年份
+  const val = Math.min(1000000, gen());
+  const fmt = n => nRange === "year" ? String(n) + " 年" : n.toLocaleString("en-US");
+  const ans = { label: fmt(val), val, parts: numToParts(val), text: numToParts(val).join(" ") };
+  const opts = [ans];
+  const traps = nRange === "year"
+    ? [val + 10, val - 10, val + 1, val - 1, val + 100, val - 20]
+    : nRange === "100"
+      ? [val + 10, val - 10, val + 1, val - 1, Math.floor(val / 10) * 10 + (val % 10 === 6 ? 7 : 6)]
+      : [val + 100, val - 100, val + 200, val + 10, val + 1000, Math.round(val / 2)];
+  for (const t of shuffle(traps)) {
+    if (opts.length >= 4) break;
+    if (t >= 0 && t <= 1000000 && !opts.some(o => o.val === t)) opts.push({ label: fmt(t), val: t, parts: numToParts(t), text: numToParts(t).join(" ") });
+  }
+  while (opts.length < 4) {
+    const t = Math.min(1000000, gen());
+    if (!opts.some(o => o.val === t)) opts.push({ label: fmt(t), val: t, parts: numToParts(t), text: numToParts(t).join(" ") });
+  }
+  return { ask: nRange === "year" ? "聽西語年份，選出正確數字" : "聽西語數字，選出聽到的數值", ans, opts: shuffle(opts) };
+}
+
+let NQ = null, nRight = 0, nTotal = 0;
+function renderNumRanges() {
+  const rs = [["100", "0–100"], ["10k", "100–9,999"], ["1m", "1 萬–100 萬"], ["year", "年份 1945–2030"], ["time", "時間（幾點幾分）"]];
+  $("#nranges").innerHTML = rs.map(([v, t]) => `<button type="button" data-nr="${v}" aria-pressed="${nRange === v}">${t}</button>`).join("");
+}
+function nStat() { $("#nst").innerHTML = nTotal ? `答對 <b>${nRight}/${nTotal}</b> 題` : "按 1–4 作答，Enter 下一題"; }
+function newNumQ() {
+  renderNumRanges();
+  const q = makeNumberQuestion();
+  const box = $("#nbox");
+  NQ = J.mcq({
+    box, promptHTML: `<div class="listen"><div class="ask">${esc(q.ask)}</div><button type="button" class="play" id="npl" aria-label="播放數字">${J.icon.mic}</button>
+      <div class="btns"><button type="button" class="btn sm" id="nslow">慢速再聽</button></div></div>`,
+    options: q.opts.map(o => `<b style="font-variant-numeric:tabular-nums">${esc(o.label)}</b>`),
+    answer: q.opts.indexOf(q.ans),
+    feedback: ok => `<p style="font-weight:700;color:${ok ? "var(--ok)" : "var(--bad)"}">${ok ? "✓ 正確！" : "✗ 正確答案是 " + esc(q.ans.label)}</p>
+      <p><b lang="es" style="font-size:19px">${esc(q.ans.text)}</b>（${esc(q.ans.label)}）</p>`,
+    onAnswer: ok => { nTotal++; if (ok) nRight++; nStat(); J.fish && J.fish.track("vocab", { ok }); }
+  });
+  $("#npl").onclick = () => J.saySeq(q.ans.parts);
+  $("#nslow").onclick = () => J.saySeq(q.ans.parts, 0.72);
+  J.saySeq(q.ans.parts);
+  nStat();
+}
+$("#nranges").addEventListener("click", e => { const b = e.target.closest("button[data-nr]"); if (!b) return; nRange = b.dataset.nr; newNumQ(); });
+$("#nnext").addEventListener("click", newNumQ);
+$("#nskip").addEventListener("click", newNumQ);
+
+/* ---------- 3. 句子聽寫特訓（Dictado） ---------- */
+let dQueue = [], dCur = null, dDone = false, dRight = 0, dTotal = 0;
+const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ü", "ñ"];
+function renderDictUnits() {
+  const chips = [["all", `全部 (${P.sentences.length})`], ...P.units.map(u => [u.id, u.name])];
+  $("#dunits").innerHTML = chips.map(([v, t]) => `<button type="button" data-du="${v}" aria-pressed="${dUnit === v}">${t}</button>`).join("");
+}
+function dStat() { $("#dst").innerHTML = dTotal ? `答對 <b>${dRight}/${dTotal}</b> 題` : "聽神經語音並輸入空格關鍵字（Enter 送出）"; }
+function newDict() {
+  renderDictUnits();
+  const pool = dUnit === "all" ? P.sentences : P.sentences.filter(s => s.u === dUnit);
+  const ids = new Set(pool.map(s => s.id));
+  dQueue = dQueue.filter(s => ids.has(s.id));
+  if (!dQueue.length) dQueue = shuffle(pool);
+  dCur = dQueue.shift();
+  dDone = false;
+  const blind = $("#dblind").checked;
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const blanked = esc(dCur.es).replace(new RegExp(escRe(dCur.k), "i"), `<span class="blank">？</span>`);
+  const box = $("#dbox");
+  box.innerHTML = `<div class="prompt">
+      <div class="listen">
+        <div class="ask">聽神經語音，拼出空格中的西語關鍵字 <span class="lv ${esc(dCur.l)}">${esc(dCur.l)}</span></div>
+        <button type="button" class="play" id="dpl" aria-label="播放例句">${J.icon.mic}</button>
+        <div class="btns"><button type="button" class="btn sm" id="dslow">0.76× 慢速重播</button></div>
+      </div>
+      ${blind ? `<div class="sub">盲聽模式中：聽出目標關鍵字並拼寫（提示中譯：${esc(dCur.zh)}）</div>` : `<div class="dict-sent" lang="es">${blanked}</div><div class="sub">${esc(dCur.zh)}</div>`}
+    </div>
+    <div class="vtype-box">
+      <div class="vtype-row">
+        <input type="text" class="vtype-in" id="dict-in" lang="es" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="輸入聽到的西語單字（注意重音符號）" aria-label="聽寫輸入">
+        <button type="button" class="btn p" id="dict-go">核對</button>
+      </div>
+      <div class="vkeys" role="group" aria-label="重音字母鍵盤">${ACCENT_KEYS.map(ch => `<button type="button" data-ch="${ch}">${ch}</button>`).join("")}</div>
+    </div>
+    <div class="fb" id="dfb" hidden aria-live="polite"></div>`;
+  $("#dpl").onclick = () => J.saySentence(dCur.es);
+  $("#dslow").onclick = () => J.saySentence(dCur.es, 0.72);
+  const inp = $("#dict-in"), go = $("#dict-go"), fb = $("#dfb");
+  const submit = () => {
+    if (dDone) { newDict(); return; }
+    const raw = inp.value.trim().toLowerCase();
+    if (!raw) { inp.focus(); return; }
+    dDone = true;
+    const exp = dCur.k.trim().toLowerCase();
+    const exact = raw === exp;
+    const tildeOnly = !exact && J.norm(raw) === J.norm(exp);
+    inp.readOnly = true;
+    inp.classList.add(exact ? "ok" : "bad");
+    go.textContent = "下一題";
+    fb.hidden = false;
+    fb.className = "fb " + (exact ? "ok" : "bad");
+    fb.innerHTML = `<p style="font-weight:700;color:${exact ? "var(--ok)" : tildeOnly ? "var(--warn)" : "var(--bad)"}">${exact ? "✓ 聽寫完全正確！" : tildeOnly ? `⚠️ 拼字對了但漏掉重音符號！正確是「${esc(dCur.k)}」` : `✗ 正確答案是「${esc(dCur.k)}」`}</p>
+      <p style="margin-top:6px">${J.mic(`data-say-es="${esc(dCur.es)}" data-sent="1"`, "重播完整句子")} <b lang="es" style="font-size:18px">${esc(dCur.es)}</b></p>
+      <p class="stat">${esc(dCur.zh)}・💡 ${esc(dCur.tip)}</p>`;
+    dTotal++; if (exact) dRight++;
+    dStat();
+    J.saySentence(dCur.es);
+    J.fish && J.fish.track("vocab", { ok: exact });
+  };
+  box.querySelector(".vkeys").addEventListener("click", e => {
+    const b = e.target.closest("button[data-ch]"); if (!b || dDone) return;
+    const ch = b.dataset.ch, s = inp.selectionStart ?? inp.value.length, t = inp.selectionEnd ?? inp.value.length;
+    inp.value = inp.value.slice(0, s) + ch + inp.value.slice(t);
+    inp.focus(); inp.setSelectionRange(s + ch.length, s + ch.length);
+  });
+  go.addEventListener("click", submit);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  J.saySentence(dCur.es);
+  setTimeout(() => inp.focus(), 20);
+  dStat();
+}
+$("#dunits").addEventListener("click", e => { const b = e.target.closest("button[data-du]"); if (!b) return; dUnit = b.dataset.du; dQueue = []; newDict(); });
+$("#dblind").addEventListener("change", newDict);
+$("#dnext").addEventListener("click", newDict);
+$("#dskip").addEventListener("click", newDict);
+
+J.keys(() => mode === "num" ? NQ : null, newNumQ);
+
+function switchMode() {
+  $("#s-order").hidden = mode !== "order";
+  $("#s-num").hidden = mode !== "num";
+  $("#s-dict").hidden = mode !== "dict";
+  if (mode === "order") newOrder();
+  else if (mode === "num") newNumQ();
+  else newDict();
+}
+J.seg($("#mode"), MODES, mode, v => { mode = v; switchMode(); });
+switchMode();
+})();
+</script>
+</body>
+</html>

@@ -59,6 +59,18 @@
 
 <div class="tabs" id="mode" role="group" aria-label="題型"></div>
 
+<section class="note-add" id="note-add" hidden>
+  <h3>📝 新增到「我的筆記」（自動納入七次 SRS 與魚堡雲端同步）</h3>
+  <div class="note-grid">
+    <input type="text" id="na-es" lang="es" placeholder="西文單字或片語（例：dar en el clavo）" aria-label="西文單字">
+    <select id="na-r" aria-label="詞性"><option value="m.">m. 陽性名詞</option><option value="f.">f. 陰性名詞</option><option value="v.">v. 動詞</option><option value="adj.">adj. 形容詞</option><option value="adv.">adv. 副詞</option><option value="loc." selected>loc. 片語</option><option value="conj.">conj. 連接詞</option></select>
+    <input type="text" id="na-m" placeholder="中文釋義（例：一針見血）" aria-label="中文釋義">
+    <input type="text" id="na-x" lang="es" placeholder="例句（選填，支援例句填空！）" aria-label="西語例句">
+    <input type="text" id="na-xz" placeholder="例句中譯（選填）" aria-label="例句中譯">
+  </div>
+  <div class="btns"><button type="button" class="btn sm p" id="na-save">＋ 加入我的筆記</button><span class="stat">加入後即可在上方切換連連看、填空、聽音選字與七次複習！</span></div>
+</section>
+
 <section id="s-match"><div id="board"></div>
   <div class="vbox" id="vbox"><h3>這組單字詳解<small id="vcount"></small></h3><div id="vlist"></div></div>
   <div class="foot"><span class="stat" id="mst"></span><div class="btns"><button type="button" class="btn" id="mshow">看答案</button><button type="button" class="btn" id="mnew">換一組</button></div></div>
@@ -132,18 +144,23 @@ const topicNames = [...new Set(TOPICS.map(w => w.t))];
 
 /* 七次間隔複習：key → 單字（找不到就用存下來的顯示資料） */
 const S = J.srs, MAP = new Map();
-[...ALL, ...TOPICS, ...NW].forEach(w => { if (!MAP.has(J.key(w))) MAP.set(J.key(w), w); });
+function rebuildMap() {
+  MAP.clear();
+  [...ALL, ...TOPICS, ...NW, ...(J.notes ? J.notes() : [])].forEach(w => { if (!MAP.has(J.key(w))) MAP.set(J.key(w), w); });
+}
+rebuildMap();
 const fromKeys = ks => ks.map(k => MAP.get(k) || (S.get(k) || {}).i).filter(Boolean);
 
 const MODES = [["match", "連連看"], ["read", "西選中"], ["zh", "中選西"], ["cloze", "例句填空"], ["listen", "聽音選字"], ["verb", "動詞活用"], ["list", "單字區"]];
 let lv = "A1", wk = "all", wrongOnly = false, mode = "match";
 let vSubMode = "browse", vGroup = "all", vQuizForm = "mix";
 
-/* hash: #a1 #a2 #b1 #b2 #all #topics #news #wrong #w6 #due #old #cloze #verbs #verbquiz #verbtype */
+/* hash: #a1 #a2 #b1 #b2 #all #topics #news #notes #wrong #w6 #due #old #cloze #verbs #verbquiz #verbtype */
 const h = location.hash.slice(1).toLowerCase();
 if (/^[ab][12]$/.test(h)) lv = h.toUpperCase();
 else if (h === "topics") lv = "topics";
 else if (h === "news") lv = "news";
+else if (h === "notes") { lv = "notes"; mode = "list"; }
 else if (h === "all") lv = "all";
 else if (h === "due") { lv = "due"; mode = "cloze"; }
 else if (h === "old") lv = "old";
@@ -156,7 +173,7 @@ else if (/^w\d+$/.test(h)) { lv = "all"; wk = h.slice(1); }
 $("#wo").checked = wrongOnly;
 
 const srsScope = () => lv === "due" || lv === "old";
-function base() { return lv === "due" ? fromKeys(S.dueKeys()) : lv === "old" ? fromKeys(S.gradKeys()) : lv === "topics" ? TOPICS : lv === "news" ? NW : lv === "all" ? ALL : ALL.filter(w => w.l === lv); }
+function base() { return lv === "due" ? fromKeys(S.dueKeys()) : lv === "old" ? fromKeys(S.gradKeys()) : lv === "topics" ? TOPICS : lv === "news" ? NW : lv === "notes" ? (J.notes ? J.notes() : []) : lv === "all" ? ALL : ALL.filter(w => w.l === lv); }
 function pool() {
   let p = base();
   if (!srsScope() && mode !== "verb") p = p.filter(w => !S.isGrad(J.key(w)));
@@ -182,11 +199,13 @@ function renderMastStrip() {
 }
 
 function renderScope() {
-  const c = S.counts();
-  J.seg($("#lv"), [...LVS.map(l => [l, l]), ["all", "全部"], ...(TOPICS.length ? [["topics", "專題"]] : []), ...(NW.length ? [["news", "新聞"]] : []), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; wk = "all"; renderScope(); restart(); });
+  rebuildMap();
+  const c = S.counts(), nCnt = J.notes ? J.notes().length : 0;
+  J.seg($("#lv"), [...LVS.map(l => [l, l]), ["all", "全部"], ...(TOPICS.length ? [["topics", "專題"]] : []), ...(NW.length ? [["news", "新聞"]] : []), ["notes", `我的筆記 ${nCnt}`], ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; wk = "all"; renderScope(); restart(); });
+  $("#note-add").hidden = lv !== "notes";
   const sel = $("#wk");
-  sel.hidden = srsScope();
-  if (srsScope()) sel.innerHTML = `<option value="all">全部</option>`;
+  sel.hidden = srsScope() || lv === "notes";
+  if (srsScope() || lv === "notes") sel.innerHTML = `<option value="all">全部</option>`;
   else if (lv === "news") sel.innerHTML = `<option value="all">全部日期</option>` + dates.map(d => `<option value="${d}">${d}</option>`).join("");
   else if (lv === "topics") sel.innerHTML = `<option value="all">全部專題（${TOPICS.length}）</option>` + topicNames.map(t => `<option value="${esc(t)}">${esc(t)}（${TOPICS.filter(x => x.t === t).length}）</option>`).join("");
   else {
@@ -197,6 +216,14 @@ function renderScope() {
   sel.value = wk;
   renderMastStrip();
 }
+$("#na-save").addEventListener("click", () => {
+  const e = $("#na-es").value.trim(), m = $("#na-m").value.trim();
+  if (!e || !m) { J.toast("請填入西文單字與中文釋義！"); return; }
+  J.addNote({ e, r: $("#na-r").value, m, x: $("#na-x").value.trim(), xz: $("#na-xz").value.trim() });
+  $("#na-es").value = ""; $("#na-m").value = ""; $("#na-x").value = ""; $("#na-xz").value = "";
+  J.toast("✓ 已加入「我的筆記」並排程同步魚堡！");
+  renderScope(); restart();
+});
 $("#wk").addEventListener("change", e => { wk = e.target.value; restart(); });
 $("#wo").addEventListener("change", e => { wrongOnly = e.target.checked; restart(); });
 
@@ -239,8 +266,12 @@ const vgCls = g => g === 1 ? "vg1" : g === 2 ? "vg2" : "vg3";
 function verbBlock(w, openByDefault) {
   const vc = verbOf(w);
   if (!vc) return "";
+  const t6 = vc.table ? `<details class="v6"><summary>📋 展開完整 6 人稱變位表（yo / tú / él / nosotros / vosotros / ellos）</summary><div class="v6-wrap"><table>
+    <thead><tr><th>時態</th><th>yo</th><th>tú</th><th>él/ella</th><th>nosotros</th><th>vosotros</th><th>ellos</th></tr></thead>
+    <tbody>${vc.table.map(r => `<tr><td>${esc(r.tense)}</td>${r.forms.map(f => `<td lang="es">${esc(f)}</td>`).join("")}</tr>`).join("")}</tbody>
+  </table></div></details>` : "";
   return `<details class="vconj"${openByDefault ? " open" : ""}>
-    <summary><span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span><span class="tag">${esc(vc.subLabel)}</span>${vc.reflTag ? `<span class="tag">${esc(vc.reflTag)}</span>` : ""}<span>8 種時態活用＋例句（現在／過去／未完成／未來／虛擬式…）</span></summary>
+    <summary><span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span><span class="tag">${esc(vc.subLabel)}</span>${vc.reflTag ? `<span class="tag">${esc(vc.reflTag)}</span>` : ""}<span>8 種時態活用＋完整 6 人稱表＋例句</span></summary>
     <div class="vrule"><b>變化規則：</b>${esc(vc.rule)}</div>
     <div class="vgrid">${vc.list.map(f => `<div class="vcell">
       <div class="vtop"><span class="vnm">${esc(f.name)}</span><span class="vsub">${esc(f.tag)}</span></div>
@@ -248,6 +279,7 @@ function verbBlock(w, openByDefault) {
       <div class="vex" lang="es">${J.mic(`data-say-es="${esc(f.ex)}" data-sent="1"`, "念例句")} ${esc(f.ex)}</div>
       <div class="vzh">${esc(f.zh)}</div>
     </div>`).join("")}</div>
+    ${t6}
   </details>`;
 }
 
@@ -595,6 +627,7 @@ function renderList() {
   p.forEach(w => {
     const k = srsScope() ? (lv === "due" ? "今日到期" : "溫故知新（已完成 7 次）")
       : lv === "topics" ? (w.t || "專題")
+      : lv === "notes" ? ("我的筆記・" + (w.g || "自訂"))
       : lv === "news" ? w.d
       : (lv === "all" ? w.l + "・第 " + w.w + " 週" : "第 " + w.w + " 週") + (w.c ? "・" + w.c : "");
     if (!g.has(k)) g.set(k, []);
@@ -606,13 +639,15 @@ function renderList() {
     const part = ws.slice(0, LIM - shown); shown += part.length;
     html += `<div class="wk"><h3>${esc(k)}<small>${ws.length} 字</small></h3>` + part.map(w => {
       const c = wb[J.key(w)]?.c, st = J.fish && J.fish.isStudiedWord(J.key(w)), vc = verbOf(w);
-      return `<button type="button" class="row" data-k="${esc(J.key(w))}"><span class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span> ${esc(w.e)}</span><span class="r">${esc(w.r)}</span><span class="m">${esc(w.m)}${w.x ? `<br><small class="stat" lang="es">${esc(w.x)}</small>` : ""}</span><span>${vc ? `<span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span> ` : ""}${c ? `<span class="tag bad">錯 ${c}</span> ` : ""}${srsTag(w) || (st && !c ? `<span class="tag" style="color:var(--ok);border-color:var(--ok)">✓ 已背</span>` : "")}</span></button>${lv === "old" ? `<button type="button" class="btn sm" data-restart="${esc(J.key(w))}">重新複習</button>` : ""}`;
+      return `<button type="button" class="row" data-k="${esc(J.key(w))}"><span class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span> ${esc(w.e)}</span><span class="r">${esc(w.r)}</span><span class="m">${esc(w.m)}${w.x ? `<br><small class="stat" lang="es">${esc(w.x)}</small>` : ""}</span><span>${vc ? `<span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span> ` : ""}${c ? `<span class="tag bad">錯 ${c}</span> ` : ""}${srsTag(w) || (st && !c ? `<span class="tag" style="color:var(--ok);border-color:var(--ok)">✓ 已背</span>` : "")}</span></button>${lv === "old" ? `<button type="button" class="btn sm" data-restart="${esc(J.key(w))}">重新複習</button>` : ""}${lv === "notes" && w.id ? `<button type="button" class="btn sm" data-delnote="${esc(w.id)}">刪除筆記</button>` : ""}`;
     }).join("") + `</div>`;
   }
   if (p.length > LIM) html += `<p class="note">只顯示前 ${LIM} 個，共 ${p.length} 個。選擇週次或輸入關鍵字可縮小範圍。</p>`;
   $("#wl").innerHTML = html;
 }
 $("#wl").addEventListener("click", e => {
+  const dn = e.target.closest("[data-delnote]");
+  if (dn) { J.delNote(dn.dataset.delnote); J.toast("已從「我的筆記」刪除"); renderScope(); renderList(); return; }
   const rs = e.target.closest("[data-restart]");
   if (rs) { S.restart(rs.dataset.restart); J.toast("已重新排入 7 次複習，明天第 1 次"); J.fish && J.fish.scheduleCloudSync(); renderScope(); renderList(); return; }
   const b = e.target.closest(".row"); if (!b) return;

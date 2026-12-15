@@ -22,9 +22,10 @@ AUDIO_DIR = os.path.join(ROOT, "web", "spanish", "audio")
 CONCURRENCY = int(os.environ.get("TTS_CONCURRENCY", "14"))
 
 
-async def record_one(sem, voice_name, item, path, stats):
+async def record_one(sem, default_voice, item, path, stats):
     text = item["t"]
     rate = item.get("r", "-6%")
+    voice_name = item.get("v") or default_voice
     async with sem:
         for attempt in range(5):
             try:

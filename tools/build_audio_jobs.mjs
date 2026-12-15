@@ -1,7 +1,8 @@
-// Canonical Spanish pronunciation normalizer + audio_jobs.json & audio_index.json builder.
-// Uses Microsoft Studio Castilian Spanish Neural voice (es-ES-ElviraNeural), mirroring /indonesian/.
+// Canonical Spanish pronunciation normalizer + dual-accent audio_jobs.json & audio_index.json builder.
+// Supports both Spain Castilian (es-ES-ElviraNeural) and Latin American (es-MX-DaliaNeural).
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -32,7 +33,8 @@ export function toSpokenSpanish(raw) {
 }
 
 const VOICE_KEY = 'f';
-const VOICE_NAME = 'es-ES-ElviraNeural';
+const VOICE_ES = 'es-ES-ElviraNeural';
+const VOICE_MX = 'es-MX-DaliaNeural';
 
 function clipHash(text) {
   return crypto.createHash('sha1').update(`${VOICE_KEY}|${text}`, 'utf8').digest('hex').slice(0, 16);
@@ -61,64 +63,105 @@ const AUDIO_DIRS = [
   'examples/b2',
   'topics',
   'grammar',
-  'system'
+  'numbers',
+  'practice',
+  'dele',
+  'news',
+  'verbs',
+  'system',
+  'latam/numbers',
+  'latam/practice',
+  'latam/news',
+  'latam/vocab'
 ];
 const DIR_INDEX = new Map(AUDIO_DIRS.map((d, i) => [d, i]));
 
 const vocab = JSON.parse(fs.readFileSync(path.join(dataDir, 'vocab.json'), 'utf8'));
 const topics = JSON.parse(fs.readFileSync(path.join(dataDir, 'topics.json'), 'utf8'));
 const grammar = JSON.parse(fs.readFileSync(path.join(dataDir, 'grammar.json'), 'utf8'));
+const practice = JSON.parse(fs.readFileSync(path.join(dataDir, 'practice.json'), 'utf8'));
+const dele = JSON.parse(fs.readFileSync(path.join(dataDir, 'dele.json'), 'utf8'));
+const news = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf8'));
 
-const jobsMap = new Map();
-function addText(raw, cat) {
+// Load verbs.js to extract core conjugated forms (pres1, pret1, subj1) for all 188 verbs
+const vCtx = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(webDir, 'verbs.js'), 'utf8'), vCtx);
+const V = vCtx.window.V;
+
+const esMap = new Map();
+const mxMap = new Map();
+
+function addClip(map, voiceName, raw, cat, rateOverride) {
   const spoken = toSpokenSpanish(raw);
   if (!spoken || /[\u3400-\u9fff]/.test(spoken)) return;
   const wordCount = spoken.split(/\s+/).filter(Boolean).length;
-  const rate = wordCount <= 3 ? '-8%' : '-4%';
-  if (!jobsMap.has(spoken)) {
+  const rate = rateOverride || (wordCount <= 3 ? '-8%' : '-4%');
+  if (!map.has(spoken)) {
     const h = clipHash(spoken);
     const s = slugify(spoken);
     const dir = DIR_INDEX.has(cat) ? cat : 'system';
-    jobsMap.set(spoken, {
+    map.set(spoken, {
       h,
       c: dir,
       s,
       f: `${dir}/${s}_${h.slice(0, 8)}.mp3`,
       t: spoken,
-      r: rate
+      r: rate,
+      v: voiceName
     });
   }
 }
 
-// 1. All 1,059 vocab words & examples grouped by CEFR level
+// === 1. Primary Spain Castilian (es-ES-ElviraNeural) ===
 for (const w of vocab) {
   const lv = String(w.l || 'A1').toLowerCase();
-  addText(w.e, 'vocab/' + lv);
-  if (w.x) addText(w.x, 'examples/' + lv);
+  addClip(esMap, VOICE_ES, w.e, 'vocab/' + lv);
+  if (w.x) addClip(esMap, VOICE_ES, w.x, 'examples/' + lv);
 }
-
-// 2. All DELE B2 topics & examples
 for (const tp of topics) {
-  addText(tp.e, 'topics');
-  if (tp.x) addText(tp.x, 'topics');
+  addClip(esMap, VOICE_ES, tp.e, 'topics');
+  if (tp.x) addClip(esMap, VOICE_ES, tp.x, 'topics');
 }
-
-// 3. All grammar examples, filled cloze sentences, and filled contrast sentences
 for (const g of grammar.cards) {
-  if (g.es) addText(g.es, 'grammar');
+  if (g.es) addClip(esMap, VOICE_ES, g.es, 'grammar');
 }
 for (const arr of Object.values(grammar.cloze || {})) {
-  for (const q of arr) addText(q.q.replace(/（[\s　]*）/, q.a), 'grammar');
+  for (const q of arr) addClip(esMap, VOICE_ES, q.q.replace(/（[\s　]*）/, q.a), 'grammar');
 }
 for (const c of (grammar.contrast || [])) {
-  const filled = c.q.replace(/（[\s　]*）/, c.o[c.a]);
-  addText(filled, 'grammar');
+  addClip(esMap, VOICE_ES, c.q.replace(/（[\s　]*）/, c.o[c.a]), 'grammar');
+}
+for (const nb of practice.numBlocks) addClip(esMap, VOICE_ES, nb, 'numbers', '-5%');
+for (const s of practice.sentences) addClip(esMap, VOICE_ES, s.es, 'practice', '-4%');
+for (const t of dele.tasks) addClip(esMap, VOICE_ES, t.modelEs, 'dele', '-4%');
+for (const a of news) {
+  if (a.rp) addClip(esMap, VOICE_ES, a.rp, 'news', '-3%');
+  for (const w of (a.v || [])) addClip(esMap, VOICE_ES, w.e, 'news', '-8%');
+}
+for (const w of vocab.filter(x => x.r === 'v.')) {
+  const conj = V.conjugate(w);
+  if (!conj) continue;
+  for (const fk of ['pres1', 'pret1', 'subj1']) {
+    addClip(esMap, VOICE_ES, conj.forms[fk][0], 'verbs', '-8%');
+  }
+}
+addClip(esMap, VOICE_ES, 'Hola, ¿qué tal? Me alegro mucho de verte.', 'system', '-4%');
+
+// === 2. Latin American Accent Pack (es-MX-DaliaNeural) ===
+for (const nb of practice.numBlocks) addClip(mxMap, VOICE_MX, nb, 'latam/numbers', '-5%');
+for (const s of practice.sentences) addClip(mxMap, VOICE_MX, s.es, 'latam/practice', '-4%');
+for (const a of news) {
+  if (a.rp) addClip(mxMap, VOICE_MX, a.rp, 'latam/news', '-3%');
+}
+addClip(mxMap, VOICE_MX, 'Hola, ¿qué tal? Me alegro mucho de verte.', 'latam/vocab', '-4%');
+// Top 100 high-frequency B1/B2 listening words in LatAm accent
+for (const w of vocab.filter(x => x.l === 'B1' || x.l === 'B2').slice(0, 100)) {
+  addClip(mxMap, VOICE_MX, w.e, 'latam/vocab', '-8%');
 }
 
-// 4. Demo greeting for the Test button
-addText('Hola, ¿qué tal? Me alegro mucho de verte.', 'system');
-
-const jobs = [...jobsMap.values()].sort((a, b) => a.f.localeCompare(b.f));
+const esJobs = [...esMap.values()].sort((a, b) => a.f.localeCompare(b.f));
+const mxJobs = [...mxMap.values()].sort((a, b) => a.f.localeCompare(b.f));
+const jobs = [...esJobs, ...mxJobs];
 
 const seenPaths = new Set();
 for (const j of jobs) {
@@ -128,26 +171,31 @@ for (const j of jobs) {
 
 const payload = {
   voiceKey: VOICE_KEY,
-  voiceName: VOICE_NAME,
+  voiceName: VOICE_ES,
+  voiceNameMx: VOICE_MX,
   dirs: AUDIO_DIRS,
   jobs
 };
-
 const outPath = path.join(dataDir, 'audio_jobs.json');
 fs.writeFileSync(outPath, JSON.stringify(payload), 'utf8');
 
 const filesIndex = {};
-const byHash = [...jobs].sort((a, b) => a.h.localeCompare(b.h));
-for (const j of byHash) {
+for (const j of [...esJobs].sort((a, b) => a.h.localeCompare(b.h))) {
   filesIndex[j.h] = [DIR_INDEX.get(j.c), j.s];
+}
+const mxIndex = {};
+for (const j of [...mxJobs].sort((a, b) => a.h.localeCompare(b.h))) {
+  mxIndex[j.h] = [DIR_INDEX.get(j.c), j.s];
 }
 const indexPayload = {
   v: 2,
-  voice: VOICE_NAME,
+  voice: VOICE_ES,
+  voiceMx: VOICE_MX,
   dirs: AUDIO_DIRS,
-  files: filesIndex
+  files: filesIndex,
+  mx: mxIndex
 };
 const indexPath = path.join(dataDir, 'audio_index.json');
 fs.writeFileSync(indexPath, JSON.stringify(indexPayload), 'utf8');
 
-console.log(`Generated Spanish audio_jobs.json (${jobs.length} clips, ${fs.statSync(outPath).size} bytes) & audio_index.json (${fs.statSync(indexPath).size} bytes)`);
+console.log(`Generated Spanish dual-accent audio_jobs.json (${esJobs.length} es-ES + ${mxJobs.length} es-MX = ${jobs.length} total clips) & audio_index.json (${fs.statSync(indexPath).size} bytes)`);
