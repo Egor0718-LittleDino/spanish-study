@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<title>每日新聞｜西語 DELE B2 學習站</title>
+<style>
+.todaii{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;align-items:center;margin-top:16px;border:2px solid var(--ai);background:linear-gradient(135deg,var(--surface),var(--ai-soft))}
+@media(max-width:620px){.todaii{grid-template-columns:1fr}}
+.todaii h2{margin:0 0 4px;font-size:1.2rem}
+.todaii p{margin:0;color:var(--muted)}
+.todaii .btns{justify-content:flex-end}
+.todaii .cnt{font-size:14px;color:var(--ink);margin-top:6px}
+.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:15px}
+.day{margin-top:26px}
+.day>h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.art{display:flex;flex-direction:column;gap:10px}
+.art .t{font:700 20px/1.45 var(--font-jp);margin:0}
+.art .t a{color:var(--ink);text-decoration:none}
+.art .t a:hover{color:var(--ai);text-decoration:underline}
+.art .s{margin:0;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--sunk)}
+td.e{font:600 17px/1.3 var(--font-jps);white-space:nowrap}
+td.e .mic{margin-right:6px}
+td.r{color:var(--muted);white-space:nowrap}
+.gr{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.gr li{background:var(--sunk);border-radius:10px;padding:8px 10px;font-size:15px}
+.gr span{display:block;font-family:var(--font-jps);margin-top:2px}
+.sub{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em;margin:4px 0 -2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>每日新聞</h1>
+<p class="lede">每天在 Todaii 讀 1 篇西語新聞，讀完回到這裡按「讀完了」，今日新聞就算達標並自動同步魚堡。</p>
+
+<section class="card todaii">
+  <div>
+    <h2>Todaii 西語新聞</h2>
+    <p>以中文介面開啟 spanish.todaiinews.com。</p>
+    <ol class="steps"><li>開啟 Todaii，挑 1 篇新聞讀完並跟讀 3 句</li><li>把不會的字記下來，或加到 Todaii 單字本</li><li>回來按「讀完了」，今日新聞即達標並同步魚堡</li></ol>
+    <p class="cnt" id="tcnt"></p>
+  </div>
+  <div class="btns">
+    <a class="btn p" id="todaii-go" href="https://spanish.todaiinews.com/news?hl=zh" target="_blank" rel="noopener">開啟 Todaii 西語新聞</a>
+    <button type="button" class="btn" id="todaii-done">✓ 讀完了・同步魚堡</button>
+  </div>
+</section>
+
+<div id="list"></div>
+<p class="note" id="lnote" hidden>點任一列會念出發音（連點兩下慢速）。級數欄是該字在本站字表中的級數，空白代表字表沒有。</p>
+<div class="bar"><button type="button" class="btn sm" id="voice"></button></div>
+</div>
+<script src="srs.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+const { $, esc } = J;
+J.nav("news.html"); J.voiceBtn($("#voice"));
+const TKEY = "es.todaii.v1";
+const todayReads = () => Math.max(J.load(TKEY, {})[J.today()] || 0, (J.fish && J.fish.daily().news) || 0);
+const showCnt = () => { const n = todayReads(); $("#tcnt").innerHTML = n ? `今天已讀 <b>${n}</b> 篇 ✓` : "今天還沒讀"; $("#todaii-done").textContent = n ? "再讀完一篇・同步魚堡" : "✓ 讀完了・同步魚堡"; };
+showCnt();
+window.addEventListener("es-cloud-sync", showCnt);
+$("#todaii-done").addEventListener("click", () => {
+  const all = J.load(TKEY, {}), t = J.today(), n = (all[t] || 0) + 1; all[t] = n;
+  const keep = {}; Object.keys(all).sort().slice(-60).forEach(k => keep[k] = all[k]); J.save(TKEY, keep);
+  J.fish && J.fish.track("news", { id: "todaii-" + t + "-" + n });
+  showCnt();
+});
+let N = []; try { N = await J.data("news"); } catch (e) { N = []; }
+if (!N.length) return;
+$("#lnote").hidden = false;
+const days = [...new Set(N.map(a => a.d))];
+const art = (a, idx) => { const nid = a.d + "#" + idx; const read = J.fish && J.fish.isNewsRead(nid); return `<article class="card art">
+  <div class="btns" style="align-items:center"><span class="lv ${esc(a.l)}">${esc(a.l)}</span><button type="button" class="btn sm news-read-btn ${read ? "done" : ""}" data-nread="${esc(nid)}">${read ? "✓ 已讀並同步" : "標記已讀・同步魚堡"}</button></div>
+  <h3 class="t" lang="es"><a href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.t)}</a></h3>
+  <p class="s">${esc(a.s)}</p>
+  <div class="sub">單字 ${a.v.length}</div>
+  <div class="tw"><table><thead><tr><th>單字</th><th>詞性</th><th>中文</th><th>級數</th></tr></thead><tbody>
+  ${a.v.map(w => `<tr data-say="${esc(w.e)}"><td class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span>${esc(w.e)}</td><td class="r">${esc(w.r)}</td><td>${esc(w.m)}</td><td>${w.j ? `<span class="lv ${esc(w.j)}">${esc(w.j)}</span>` : ""}</td></tr>`).join("")}
+  </tbody></table></div>
+  ${(a.g || []).length ? `<div class="sub">文法</div><ul class="gr">${a.g.map(g => `<li><b lang="es">${esc(g.p)}</b><span lang="es">${esc(g.ex)}</span></li>`).join("")}</ul>` : ""}
+</article>`; };
+$("#list").innerHTML = days.map(d => `<section class="day"><h2>${d}${d === J.today() ? ` <span class="tag">今天</span>` : ""}</h2><div class="arts">${N.filter(a => a.d === d).map((a, i) => art(a, i)).join("")}</div></section>`).join("");
+$("#list").addEventListener("click", e => {
+  const rb = e.target.closest("button[data-nread]");
+  if (rb) { rb.classList.add("done"); rb.textContent = "✓ 已讀並同步"; J.fish && J.fish.track("news", { id: rb.dataset.nread }); return; }
+  const r = e.target.closest("tr[data-say]"); if (r && !e.target.closest("a")) { J.say(r.dataset.say, null, r.dataset.say, J.tapRate(r)); J.fish && J.fish.track("studyWord", { key: r.dataset.say }); }
+});
+})();
+</script>
+</body>
+</html>

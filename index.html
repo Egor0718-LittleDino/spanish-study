@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<title>西語 DELE B2 學習站</title>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:8px}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}
+.count{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:22px;border-radius:18px;background:var(--ai);color:var(--ai-ink)}
+.count .k{font-size:13px;letter-spacing:.08em;opacity:.88;font-weight:600}
+.count .d{font:700 clamp(54px,12vw,84px)/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.count .d small{font-size:.32em;font-weight:500;margin-left:6px;letter-spacing:0}
+.count p{margin:6px 0 0;opacity:.92;font-size:14px}
+.week{display:flex;flex-direction:column;gap:8px}
+.week h2{margin:0;font-size:1.05rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.week dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.week dt{color:var(--muted);font-size:13px;padding-top:2px}
+.week dd{margin:0}
+.week .btns{margin-top:auto}
+.grp{font-size:1.05rem;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ai)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+a.tile{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+a.tile:hover{border-color:var(--ai);transform:translateY(-2px)}
+.tile .hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tile .nm{font:700 22px/1.2 var(--font-jp)}
+.tile .en{font-size:13px;color:var(--muted)}
+.tile p{margin:0;font-size:15px}
+.tile .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.tile .bar2{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.tile .bar2 i{display:block;height:100%;background:var(--ok);width:0}
+.tips ol{margin:6px 0 0;padding-left:20px}
+/* 今日學習動線卡（Daily Quest） */
+.qhd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--ai)}
+.qhd h2{margin:0;font-size:1.05rem}
+.qprog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qprog .qtrack{width:96px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.qprog .qtrack i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .25s ease}
+.quest{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.qstep{display:flex;flex-direction:column;gap:4px;padding:13px 14px;min-height:92px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+.qstep:hover{border-color:var(--ai);transform:translateY(-2px)}
+.qstep .qmeta{display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 12px/1 var(--font-body);color:var(--ai)}
+.qstep b{font-size:15.5px;margin-top:2px}
+.qstep small{color:var(--muted);font-size:13px;line-height:1.45}
+.qstep.done{border-color:var(--ok);background:var(--ok-soft)}
+.qstep.done .qmeta{color:var(--ok)}
+.qstep.warn{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.qstep.warn .qmeta{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="hero">
+  <div class="count"><span class="k">距離 2027 年 7 月 DELE B2</span><span class="d" id="days">—<small>天</small></span><p>考試日以 7/9 估算，實際日期與報名期限以 Instituto Cervantes 公告為準。</p></div>
+  <div class="card week" id="wk"><h2>本週任務</h2><p class="stat">載入中…</p></div>
+</div>
+
+<div class="qhd"><h2>今日學習動線</h2><div class="qprog"><span id="qtxt">計算中…</span><span class="qtrack"><i id="qbar" style="width:0"></i></span></div></div>
+<div class="quest" id="quest"></div>
+
+<section class="mast-panel" id="mast-panel">
+  <h2 class="grp" style="margin-top:24px">七次精熟系統 × 掌握單字量</h2>
+  <div class="mast-kpis" id="mast-kpis"></div>
+  <div class="mast-grid">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0;font-size:1rem">7 次間隔複習記憶漏斗（1・2・3・7・14・21・30 天）</h3>
+        <a class="btn sm p" href="vocab.html#due">立即清複習</a>
+      </div>
+      <div class="funnel" id="mast-funnel"></div>
+      <p class="stat" style="margin:8px 0 0;font-size:12.5px">第一次答對＝背過，之後依 1→2→3→7→14→21→30 天各複習 1 次；到期答錯隔天再考；滿 7 次即畢業計入「已精熟單字量」。</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0;font-size:1rem">CEFR 各級掌握單字量</h3>
+        <span class="stat" style="font-size:12px">綠＝7次精熟・紅＝複習中</span>
+      </div>
+      <div class="cefr-rows" id="mast-cefr"></div>
+    </div>
+  </div>
+</section>
+
+<h2 class="grp">練習</h2>
+<div class="grid" id="tiles"></div>
+
+<div class="note tips">每天建議流程（約 30–60 分鐘）
+<ol><li><b>先複習、再學新字</b>：清掉「今日複習（七次 SRS）」與「錯字本」，再練本週新字（建議每日 20–30 字，避免 2 週後複習爆量）</li>
+<li><b>主動回想＋動詞變位</b>：連連看暖身後，用「例句填空」「聽音選字」確認用法與讀音，並用「動詞活用大全」鞏固簡單過去與現在虛擬式</li>
+<li><b>文法＋新聞</b>：讀本週文法速記並做句型填空（全面納入七次 SRS），再到 Todaii 讀 1 篇西語新聞並回來標記已讀</li></ol>
+連結上方「魚堡同步」後，<b>七次 SRS、錯字本、文法複習與 31 週計畫會自動跨裝置雲端同步</b>；未連結時僅暫存於本機瀏覽器。</div>
+</div>
+<script src="srs.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+const { $, esc } = J;
+J.nav("index.html");
+$("#days").innerHTML = `${J.daysTo(J.EXAM)}<small>天</small>`;
+let M, W, N, V;
+try { [M, W, N, V] = await Promise.all([J.data("meta"), J.data("plan"), J.data("news"), J.data("vocab")]); }
+catch (e) { $("#wk").innerHTML = `<p class="stat">資料載入失敗，請重新整理頁面。</p>`; return; }
+const t = J.today(), now = W.find(w => w.s <= t && t <= w.e) || (t < W[0].s ? W[0] : null);
+const verbCount = V.filter(w => w.r === "v.").length;
+const latest = M.news_latest ? N.filter(a => a.d === M.news_latest) : [];
+const tile = (href, nm, en, desc, meta, prog) => `<a class="card tile" href="${href}"><div class="hd"><span class="nm">${nm}</span><span class="en">${en}</span></div><p>${desc}</p><div class="meta">${meta.map(m => `<span class="tag">${m}</span>`).join("")}</div>${prog != null ? `<div class="bar2"><i style="width:${prog}%"></i></div>` : ""}</a>`;
+
+function renderAll() {
+  const done = J.planDone(), wrong = Object.keys(J.wrong()).length, gwrong = Object.keys(J.gwrong()).length;
+  const sc = J.srs ? J.srs.counts() : { due: 0, learning: 0, grad: 0, tomorrow: 0 };
+  const gsc = J.gsrs ? J.gsrs.counts() : { due: 0, learning: 0, grad: 0, tomorrow: 0 };
+  const d = J.fish ? J.fish.daily() : { vocab: 0, grammar: 0, matchGroups: 0, news: 0 };
+  const tg = J.fish ? J.fish.targets() : { dailyVocab: 20, dailyGrammar: 10 };
+
+  if (now) {
+    const started = now.s <= t;
+    $("#wk").innerHTML = `<h2>${started ? "本週" : "即將開始"}：第 ${now.n} 週 <span class="tag">${now.s.slice(5).replace("-", "/")}–${now.e.slice(5).replace("-", "/")}</span></h2>
+    <dl><dt>階段</dt><dd>${esc(now.ph)}</dd><dt>新單字</dt><dd>${esc(now.v) || "—"}${now.vn !== "0" ? `（${esc(now.vn)} 字）` : ""}</dd>
+    <dt>文法</dt><dd>${now.g.length ? now.g.map(esc).join("、") : "—"}</dd></dl>
+    <div class="btns">${now.vn !== "0" ? `<a class="btn p" href="vocab.html#w${now.n}">練本週單字</a>` : ""}${now.g.length ? `<a class="btn" href="grammar.html#${now.g[0]}">本週文法</a>` : ""}${wrong ? `<a class="btn" href="vocab.html#wrong">錯字本 ${wrong}</a>` : ""}</div>`;
+  } else $("#wk").innerHTML = `<h2>計畫已結束</h2><p>可以到計畫頁回顧每週內容。</p>`;
+
+  const totalDue = sc.due + gsc.due;
+  const srsHref = sc.due ? "vocab.html#due" : gsc.due ? "grammar.html#due" : "vocab.html#due";
+  const wkVocabHref = now && now.vn !== "0" ? `vocab.html#w${now.n}` : "vocab.html#a1";
+  const wkGramHref = now && now.g.length ? `grammar.html#${now.g[0]}` : "grammar.html#a1";
+  const gramTotal = Object.values(M.grammar).reduce((a, b) => a + b, 0);
+  const steps = [
+    {
+      no: "STEP 1", min: "10 分", title: "清今日 SRS 複習",
+      desc: totalDue ? `單字 ${sc.due}・文法 ${gsc.due} 到期（優先用填空主動回想）` : `今日到期全清！明天預估 ${sc.tomorrow + gsc.tomorrow} 筆`,
+      href: srsHref, done: totalDue === 0 && (sc.learning + sc.grad + gsc.learning + gsc.grad > 0), warn: totalDue > 0
+    },
+    {
+      no: "STEP 2", min: "5 分", title: "清空錯字本",
+      desc: wrong || gwrong ? `單字錯 ${wrong}・文法錯 ${gwrong}，答對即移出` : "目前沒有錯字，記憶狀態很穩！",
+      href: wrong ? "vocab.html#wrong" : "grammar.html#wrong", done: wrong === 0 && gwrong === 0 && (d.vocab > 0 || sc.learning > 0), warn: wrong + gwrong > 0
+    },
+    {
+      no: "STEP 3", min: "15 分", title: "本週新單字＋動詞",
+      desc: `今日 ${d.vocab}/${tg.dailyVocab} 題（連連看 ${d.matchGroups || 0}/2 組・例句填空更牢）`,
+      href: wkVocabHref, done: d.vocab >= tg.dailyVocab || (d.matchGroups || 0) >= 2
+    },
+    {
+      no: "STEP 4", min: "10 分", title: "本週文法＋填空",
+      desc: `今日 ${d.grammar}/${tg.dailyGrammar} 題（${gramTotal} 條皆納入七次 SRS）`,
+      href: wkGramHref, done: d.grammar >= tg.dailyGrammar
+    },
+    {
+      no: "STEP 5", min: "10 分", title: "Todaii 西語新聞",
+      desc: d.news ? `今日已讀 ${d.news} 篇新聞 ✓` : "讀 1 篇 Todaii 西語新聞並回來標記已讀",
+      href: "news.html", done: (d.news || 0) >= 1
+    }
+  ];
+  const doneSteps = steps.filter(s => s.done).length;
+  $("#qtxt").textContent = `今日完成 ${doneSteps}/${steps.length} 步`;
+  $("#qbar").style.width = `${Math.round(doneSteps / steps.length * 100)}%`;
+  $("#quest").innerHTML = steps.map(s => `<a class="qstep ${s.done ? "done" : s.warn ? "warn" : ""}" href="${s.href}">
+    <span class="qmeta"><span>${s.no}・${s.min}</span><span>${s.done ? "✓ 完成" : s.warn ? "待清" : "前往 →"}</span></span>
+    <b>${s.title}</b><small>${s.desc}</small></a>`).join("");
+
+  /* 七次精熟儀表板 */
+  const ms = J.vocabMasteryStats(V);
+  $("#mast-kpis").innerHTML = `
+    <div class="mkpi ok"><div class="kl">已精熟單字量（滿 7 次）</div><div class="kv">${ms.grad}<small style="font-size:.5em;font-weight:600;margin-left:4px">/${ms.total}</small></div><div class="ks">精熟率 ${ms.masterPct}%・移入溫故知新</div></div>
+    <div class="mkpi ai"><div class="kl">七次複習中</div><div class="kv">${ms.learning}</div><div class="ks">累計已背過 ${ms.touched} 字（${ms.touchPct}%）</div></div>
+    <div class="mkpi"><div class="kl">今日待複習</div><div class="kv" style="color:${totalDue ? "var(--bad)" : "var(--ok)"}">${totalDue}</div><div class="ks">單字 ${sc.due}・文法 ${gsc.due}・明天 ${sc.tomorrow + gsc.tomorrow}</div></div>
+    <div class="mkpi"><div class="kl">尚未開始</div><div class="kv">${ms.unseen}</div><div class="ks">答對 1 次即排入 1→30 天記憶漏斗</div></div>`;
+  const stages = ["初學", "1天", "2天", "3天", "7天", "14天", "21天", "畢業"];
+  const maxB = Math.max(1, ...ms.buckets);
+  $("#mast-funnel").innerHTML = ms.buckets.map((n, i) => {
+    const h = n > 0 ? Math.max(10, Math.round((n / maxB) * 76)) : 5;
+    const bg = i === 7 ? "var(--ok)" : n > 0 ? "var(--ai)" : "var(--line)";
+    return `<div class="fcol ${i === 7 ? "grad" : ""}"><span class="fn">${n}</span><span class="fbar" style="height:${h}px;background:${bg}"></span><span class="fl">${stages[i]}</span></div>`;
+  }).join("");
+  $("#mast-cefr").innerHTML = ["A1", "A2", "B1", "B2"].map(l => {
+    const c = ms.byLv[l];
+    const gPct = c.total ? (c.grad / c.total * 100) : 0;
+    const lPct = c.total ? (c.learning / c.total * 100) : 0;
+    return `<div class="cefr-row"><div class="cefr-hd"><span><span class="lv ${l}">${l}</span> <b>${c.grad}</b> 精熟・${c.learning} 複習中</span><span class="stat">${c.grad + c.learning}/${c.total} 字</span></div>
+      <div class="cefr-track" aria-label="${l} 掌握度"><span class="g" style="width:${gPct.toFixed(1)}%"></span><span class="l" style="width:${lPct.toFixed(1)}%"></span></div></div>`;
+  }).join("");
+
+  const nd = Object.keys(done).length;
+  $("#tiles").innerHTML = [
+    tile("vocab.html#due", "今日複習", "單字 SRS", sc.due ? `今天有 <b>${sc.due}</b> 個單字到期（預設進入「例句填空」高強度主動回想）` : `今天沒有到期的單字${sc.tomorrow ? `，明天 ${sc.tomorrow} 個` : ""}。第一次答對會自動排進來`, [`複習中 ${sc.learning}`, "1・2・3・7・14・21・30 天"]),
+    tile("vocab.html#old", "溫故知新", "已完成 7 次", "完成 7 次複習的字放在這裡，不再主動跳出，想回顧或重排再點進來", [`單字 ${sc.grad}`, `文法 ${gsc.grad}`]),
+    tile("vocab.html#verbs", "動詞活用大全", "-ar・-er・-ir・不規則", `精準分類全站 ${verbCount} 個動詞，列出現在式／簡單過去／未完成／未來／現在虛擬式／分詞 8 種變位＋例句與測驗`, ["8 種時態", "活用測驗"]),
+    tile("vocab.html#a1", "A1 單字", "第 1–4 週", "入門：打招呼、數字、家人、食物、城市與日常動作，附例句與動詞變位", [M.vocab.A1 + " 字", "7 種模式"]),
+    tile("vocab.html#a2", "A2 單字", "第 5–8 週", "初級：過去經驗、購物點餐、旅行、工作與學校，附例句填空與語音", [M.vocab.A2 + " 字", "7 種模式"]),
+    tile("vocab.html#b1", "B1 單字", "第 9–16 週", "中級：日常生活、工作、旅遊、意見表達與情緒，全面納入七次複習", [M.vocab.B1 + " 字", "7 種模式"]),
+    tile("vocab.html#b2", "B2 單字", "第 17–24 週", "中高級：環境、社會、科學、論述用語與慣用語，高頻考點全附例句", [M.vocab.B2 + " 字", "7 種模式"]),
+    tile(gsc.due ? "grammar.html#due" : "grammar.html", "文法", "A1–B2・七次 SRS", gsc.due ? `今天有 <b>${gsc.due}</b> 條文法到期！速記、句型填空、意思配對與易混辨析` : "速記、句型填空、意思配對，B2 另有易混辨析（時態、ser/estar、por/para、虛擬式），全面納入七次複習", [gramTotal + " 條", `複習中 ${gsc.learning}`, `畢業 ${gsc.grad}`]),
+    tile("news.html", "每日新聞", "Todaii 西語", latest.length ? latest.map(a => `<span lang="es">${esc(a.t)}</span>`).join("<br>") : "連到 Todaii 西語新聞，每天讀 1 篇，讀完標記已讀即可同步魚堡", ["Todaii 西語"]),
+    tile("plan.html", "讀書計畫", "31 週", "每週單字主題、文法、多鄰國與 Todaii 任務，第 25 週起 DELE 模擬，連結魚堡跨裝置同步", [`已完成 ${nd}/${M.weeks} 週`], nd / M.weeks * 100)
+  ].join("");
+}
+window.addEventListener("es-cloud-sync", renderAll);
+renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>單字練習｜西語 DELE B2 學習站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.scope{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scope .meta{margin-left:auto}
+.listen{display:flex;flex-direction:column;align-items:center;gap:10px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.wk h3{font-size:16px;margin:22px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.wk h3 small{color:var(--muted);font-weight:500;font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,4.5em) minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px;color:var(--ink);font:15px/1.45 var(--font-body);cursor:pointer;border-radius:8px}
+.row:hover{background:var(--surface)}
+.wk [data-restart]{margin:4px 0 10px 6px}
+.row .e{font:600 18px/1.3 var(--font-jps)}
+.row .r{font-family:var(--font-jps);color:var(--muted)}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr) auto}.row .r{grid-column:1;grid-row:2}.row .m{grid-column:1/-1;grid-row:3}}
+/* 連連看詳解：連對一個字就多一張卡（新的在最上面），看答案會一次補齊（對標日檢站） */
+.vbox{margin-top:18px}
+.vbox>h3{font-size:16px;margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
+.vbox>h3 small{color:var(--muted);font-weight:500;font-size:13px}
+.vhint{font-size:14px;color:var(--muted);border:2px dashed var(--line);border-radius:14px;padding:14px;margin:0}
+.vc{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.vc .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.vc .w{font:700 22px/1.3 var(--font-jp)}
+.el{display:flex;align-items:flex-start;gap:8px}.el .mic{margin-top:2px}
+.el>span{font:500 17px/1.6 var(--font-jps);flex:1;min-width:0}
+.vc .mn{margin:4px 0 0;font-size:15px}
+.vc .xp{margin:8px 0 0;font-size:14px;line-height:1.6}
+.vc .xp b,.vc .eg b{display:inline-block;font-size:12px;color:var(--ok);border:1px solid var(--ok);border-radius:6px;padding:0 6px;margin-right:6px;font-weight:600}
+.vc .eg{margin-top:8px;background:var(--sunk);border-radius:10px;padding:8px 10px}
+.vc .eg p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.fb .xp{margin:8px 0 0;font-size:14px;line-height:1.6;text-align:left}
+.fb .eg{margin-top:6px;text-align:left}
+.fb .eg .ej{font:500 16px/1.6 var(--font-jps)}
+.fb .eg p{margin:0;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>單字練習</h1>
+<p class="lede" id="vlede">A1–B2 核心單字共 1,059 詞條，全附自然例句與用法提示；內建<b>動詞分類與 8 大核心時態活用＋例句</b>。<br>
+<b>七次複習：</b>第一次答對就算背過，之後第 1、2、3、7、14、21、30 天會出現在「今日複習」；到期答錯這次不算、隔天再考。完成 7 次移到「溫故知新」，不再主動出現。</p>
+
+<div class="mast-strip" id="mast-strip"></div>
+
+<div class="bar scope">
+  <div class="seg" id="lv" role="group" aria-label="級數"></div>
+  <select id="wk" aria-label="週次或日期"></select>
+  <label class="chk"><input type="checkbox" id="wo"> 只練錯字本</label>
+  <span class="stat meta" id="pc"></span>
+</div>
+
+<div class="tabs" id="mode" role="group" aria-label="題型"></div>
+
+<section id="s-match"><div id="board"></div>
+  <div class="vbox" id="vbox"><h3>這組單字詳解<small id="vcount"></small></h3><div id="vlist"></div></div>
+  <div class="foot"><span class="stat" id="mst"></span><div class="btns"><button type="button" class="btn" id="mshow">看答案</button><button type="button" class="btn" id="mnew">換一組</button></div></div>
+  <p class="note">點擊左邊的西文單字就會立即發音，再點右邊對應的中文即可配對；每連對一個字，下方就會出現它的詞性說明、例句與動詞變位（按「看答案」會一次全部列出）。點話筒聽發音，連點兩下慢速播放。完成 2 組連連看即自動同步餵魚！</p>
+</section>
+
+<section id="s-quiz" hidden>
+  <div class="quiz" id="qbox"></div>
+  <div class="foot"><span class="stat" id="qst"></span><div class="btns"><button type="button" class="btn" id="qskip">跳過</button><button type="button" class="btn p" id="qnext">下一題</button></div></div>
+  <p class="note" id="qnote"></p>
+</section>
+
+<section id="s-verb" hidden>
+  <details class="vguide">
+    <summary>📖 西語動詞變化口訣速查表（-ar / -er / -ir・語幹變化・不規則・虛擬式）</summary>
+    <div class="vguide-wrap">
+      <table>
+        <thead><tr><th>類型</th><th>代表動詞</th><th>現在式 (yo / él)</th><th>簡單過去 (yo / él)</th><th>過去未完成 (yo)</th><th>未來式 (yo)</th><th>現在虛擬式 (yo)</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag vg1">規則 -ar</span></td><td>hablar, trabajar</td><td>-o / -a</td><td>-é / -ó</td><td>-aba</td><td>原形＋-é</td><td>改用 <b>-e</b>（hable）</td></tr>
+          <tr><td><span class="tag vg2">規則 -er / -ir</span></td><td>comer, vivir</td><td>-o / -e</td><td>-í / -ió</td><td>-ía</td><td>原形＋-é</td><td>改用 <b>-a</b>（coma）</td></tr>
+          <tr><td><span class="tag vg3">語幹變化</span></td><td>cerrar(e→ie), poder(o→ue), pedir(e→i)</td><td>靴型人稱變母音</td><td>-ir 第 3 人稱 e→i / o→u</td><td>維持原語幹</td><td>大多規則</td><td>跟隨現在式靴型</td></tr>
+          <tr><td><span class="tag vg3">-go / -zco</span></td><td>tener, poner, conocer, conducir</td><td>yo→-go / -zco</td><td>多為不規則語幹</td><td>大多規則</td><td>tendré / pondré</td><td><b>由 yo 去 -o 加對側母音</b></td></tr>
+          <tr><td><span class="tag">拼字變化</span></td><td>buscar(-car), llegar(-gar), empezar(-zar)</td><td>規則</td><td>yo：-qué / -gué / -cé</td><td>規則</td><td>規則</td><td>全人稱 c→qu / g→gu / z→c</td></tr>
+          <tr><td><span class="tag">反身 -se</span></td><td>llamarse, levantarse, sentirse</td><td>me / se＋動詞</td><td>me / se＋過去式</td><td>me / se＋未完成</td><td>me / se＋未來式</td><td>me / se＋虛擬式</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="bar" style="margin-top:0">
+    <div class="seg" id="vsub" role="group" aria-label="動詞模式"></div>
+    <span class="stat" id="vst"></span>
+  </div>
+  <div class="vchips" id="vgf" role="group" aria-label="動詞分類篩選"></div>
+  <div id="v-browse">
+    <div class="bar" style="margin:6px 0 8px"><input type="search" id="vq" style="flex:1;min-width:180px" placeholder="搜尋動詞，例如 hablar、tener、levantarse、記住" aria-label="搜尋動詞"></div>
+    <div id="vbl"></div>
+  </div>
+  <div id="v-quiz" hidden>
+    <div class="vchips" id="vqform" role="group" aria-label="測驗時態"></div>
+    <div class="quiz" id="vqbox"></div>
+    <div class="foot"><span class="stat" id="vqst"></span><div class="btns"><button type="button" class="btn" id="vqskip">跳過</button><button type="button" class="btn p" id="vqnext">下一題</button></div></div>
+    <p class="note">刻意放入規則化錯誤、虛擬式母音互換等常見 DELE 陷阱選項；答對會同步計入魚堡進度與七次 SRS！</p>
+  </div>
+</section>
+
+<section id="s-list" hidden>
+  <div class="bar" style="margin:6px 0 8px"><input type="search" id="q" style="flex:1;min-width:180px" placeholder="搜尋西文或中文，例如 alquiler、租金（不用打重音）" aria-label="搜尋單字"><button type="button" class="btn p" id="v-done-feed">🐟 背完了！同步餵魚</button></div>
+  <div id="wl"></div>
+  <p class="note">點任一列會念出發音（連點兩下慢速）並自動累計今日背誦進度（達標自動餵魚），背完也可直接點上方「背完了！同步餵魚」。標「錯 n」的是錯字本裡的字。詞性：m. 陽性名詞、f. 陰性名詞、v. 動詞、adj. 形容詞、adv. 副詞、loc. 片語、conj. 連接詞、prep. 介系詞。</p>
+</section>
+
+<div class="foot"><span></span><div class="btns"><button type="button" class="btn sm" id="voice"></button></div></div>
+</div>
+<script src="srs.js"></script>
+<script src="verbs.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+const { $, $$, esc, shuffle } = J;
+J.nav("vocab.html");
+J.voiceBtn($("#voice"));
+let ALL = [], NEWS = [];
+try { [ALL, NEWS] = await Promise.all([J.data("vocab"), J.data("news")]); }
+catch (e) { $("#pc").textContent = "資料載入失敗，請重新整理頁面。"; return; }
+const NW = []; NEWS.forEach(a => a.v.forEach(w => NW.push({ e: w.e, r: w.r, m: w.m, l: "新聞", d: a.d, j: w.j, x: w.x || "", xz: w.xz || "" })));
+const LVS = ["A1", "A2", "B1", "B2"];
+const dates = [...new Set(NW.map(w => w.d))].sort().reverse();
+
+/* 七次間隔複習：key → 單字（找不到就用存下來的顯示資料） */
+const S = J.srs, MAP = new Map();
+[...ALL, ...NW].forEach(w => { if (!MAP.has(J.key(w))) MAP.set(J.key(w), w); });
+const fromKeys = ks => ks.map(k => MAP.get(k) || (S.get(k) || {}).i).filter(Boolean);
+
+const MODES = [["match", "連連看"], ["read", "西選中"], ["zh", "中選西"], ["cloze", "例句填空"], ["listen", "聽音選字"], ["verb", "動詞活用"], ["list", "單字區"]];
+let lv = "A1", wk = "all", wrongOnly = false, mode = "match";
+let vSubMode = "browse", vGroup = "all", vQuizForm = "mix";
+
+/* hash: #a1 #a2 #b1 #b2 #all #news #wrong #w6 #due #old #cloze #verbs #verbquiz */
+const h = location.hash.slice(1).toLowerCase();
+if (/^[ab][12]$/.test(h)) lv = h.toUpperCase();
+else if (h === "news") lv = "news";
+else if (h === "all") lv = "all";
+else if (h === "due") { lv = "due"; mode = "cloze"; }
+else if (h === "old") lv = "old";
+else if (h === "cloze") { lv = "all"; mode = "cloze"; }
+else if (h === "verbs") { lv = "all"; mode = "verb"; vSubMode = "browse"; }
+else if (h === "verbquiz") { lv = "all"; mode = "verb"; vSubMode = "quiz"; }
+else if (h === "wrong") { lv = "all"; wrongOnly = true; }
+else if (/^w\d+$/.test(h)) { lv = "all"; wk = h.slice(1); }
+$("#wo").checked = wrongOnly;
+
+const srsScope = () => lv === "due" || lv === "old";
+function base() { return lv === "due" ? fromKeys(S.dueKeys()) : lv === "old" ? fromKeys(S.gradKeys()) : lv === "news" ? NW : lv === "all" ? ALL : ALL.filter(w => w.l === lv); }
+function pool() {
+  let p = base();
+  if (!srsScope() && mode !== "verb") p = p.filter(w => !S.isGrad(J.key(w)));
+  if (lv === "news") { if (wk !== "all") p = p.filter(w => w.d === wk); }
+  else if (wk !== "all" && !srsScope()) p = p.filter(w => String(w.w) === wk);
+  if (wrongOnly) { const b = J.wrong(); p = p.filter(w => b[J.key(w)]); }
+  return p;
+}
+
+function renderMastStrip() {
+  const ms = J.vocabMasteryStats(ALL);
+  const gPct = ms.total ? (ms.grad / ms.total * 100) : 0;
+  const lPct = ms.total ? (ms.learning / ms.total * 100) : 0;
+  $("#mast-strip").innerHTML = `
+    <span><b>七次精熟：</b><b style="color:var(--ok)">${ms.grad}</b>/${ms.total} 字（${ms.masterPct}%）</span>
+    <span class="cefr-track"><span class="g" style="width:${gPct.toFixed(1)}%"></span><span class="l" style="width:${lPct.toFixed(1)}%"></span></span>
+    <span class="stat">複習中 <b>${ms.learning}</b>・今日到期 <b style="color:${ms.due ? "var(--bad)" : "var(--ok)"}">${ms.due}</b></span>`;
+}
+
+function renderScope() {
+  const c = S.counts();
+  J.seg($("#lv"), [...LVS.map(l => [l, l]), ["all", "全部"], ...(NW.length ? [["news", "新聞"]] : []), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; wk = "all"; renderScope(); restart(); });
+  const sel = $("#wk");
+  sel.hidden = srsScope();
+  if (srsScope()) sel.innerHTML = `<option value="all">全部</option>`;
+  else if (lv === "news") sel.innerHTML = `<option value="all">全部日期</option>` + dates.map(d => `<option value="${d}">${d}</option>`).join("");
+  else {
+    const ws = [...new Set(base().map(w => w.w))].filter(Boolean).sort((a, b) => a - b);
+    sel.innerHTML = `<option value="all">全部週次</option>` + ws.map(w => `<option value="${w}">第 ${w} 週（${base().filter(x => x.w === w).length} 字）</option>`).join("");
+  }
+  if (![...sel.options].some(o => o.value === wk)) wk = "all";
+  sel.value = wk;
+  renderMastStrip();
+}
+$("#wk").addEventListener("change", e => { wk = e.target.value; restart(); });
+$("#wo").addEventListener("change", e => { wrongOnly = e.target.checked; restart(); });
+
+/* queue + stats */
+let queue = [], seen = new Set(), right = 0, total = 0, streak = 0;
+function nextItem(filter) {
+  const p = filter ? pool().filter(filter) : pool(); if (!p.length) return null;
+  const keys = new Set(p.map(J.key));
+  queue = queue.filter(w => keys.has(J.key(w)));
+  if (!queue.length) queue = lv === "due" ? p.slice() : shuffle(p);
+  return queue.shift();
+}
+function scopeStat() {
+  const p = pool(), n = p.filter(w => seen.has(J.key(w))).length, wb = Object.keys(J.wrong()).length;
+  $("#pc").innerHTML = `範圍 <b>${p.length}</b> 字・本次已練 <b>${n}</b>・錯字本 <b>${wb}</b>`;
+}
+function qstat() { $("#qst").innerHTML = total ? `答對 <b>${right}/${total}</b>・連對 <b>${streak}</b>` : "按 1–4 作答，Enter 下一題"; scopeStat(); }
+function record(w, ok) {
+  seen.add(J.key(w)); total++;
+  if (ok) { right++; streak++; J.markRight(w); } else { streak = 0; J.markWrong(w); }
+  const res = J.srsRecord(w, ok);
+  if (res === "review") { const s = S.get(J.key(w)); J.toast(`完成第 ${s.n}/${S.TOTAL} 次複習・下次 ${s.d.slice(5).replace("-", "/")}`); }
+  else if (res === "graduate" || res === "miss") J.toast(J.srsMsg(res));
+  if (res && res !== "early" && res !== "old-ok" && res !== "old-miss") renderScope();
+  qstat(); J.fish && J.fish.track("vocab", { ok });
+}
+
+/* distractors */
+function distract(ans, n, field, ok) {
+  const src = (base().length >= 40 ? base() : ALL).filter(w => J.key(w) !== J.key(ans) && w[field] !== ans[field] && (!ok || ok(w)));
+  const out = [], vals = new Set([ans[field]]);
+  for (const w of shuffle(src)) { if (out.length >= n) break; if (!vals.has(w[field])) { vals.add(w[field]); out.push(w); } }
+  return out;
+}
+const emptyMsg = () => lv === "due" ? `今天的複習都做完了！明天到期 ${S.counts().tomorrow} 個。第一次答對的字會自動排進複習。` : lv === "old" ? "還沒有字完成 7 次複習。完成的字會移到這裡，只有你點進來才會出現。" : wrongOnly ? "錯字本在這個範圍裡沒有字。先在其他題型練習，答錯的字會收進來。" : "這個範圍沒有單字。";
+
+/* ----- 動詞區塊與例句挖空引擎 ----- */
+const verbOf = w => window.V ? V.conjugate(w) : null;
+const vgCls = g => g === 1 ? "vg1" : g === 2 ? "vg2" : "vg3";
+function verbBlock(w, openByDefault) {
+  const vc = verbOf(w);
+  if (!vc) return "";
+  return `<details class="vconj"${openByDefault ? " open" : ""}>
+    <summary><span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span><span class="tag">${esc(vc.subLabel)}</span>${vc.reflTag ? `<span class="tag">${esc(vc.reflTag)}</span>` : ""}<span>8 種時態活用＋例句（現在／過去／未完成／未來／虛擬式…）</span></summary>
+    <div class="vrule"><b>變化規則：</b>${esc(vc.rule)}</div>
+    <div class="vgrid">${vc.list.map(f => `<div class="vcell">
+      <div class="vtop"><span class="vnm">${esc(f.name)}</span><span class="vsub">${esc(f.tag)}</span></div>
+      <div class="vform">${J.mic(`data-say-es="${esc(f.f.split(" / ")[0])}"`, "念出 " + f.name)}<span class="vf" lang="es">${esc(f.f)}</span></div>
+      <div class="vex" lang="es">${J.mic(`data-say-es="${esc(f.ex)}" data-sent="1"`, "念例句")} ${esc(f.ex)}</div>
+      <div class="vzh">${esc(f.zh)}</div>
+    </div>`).join("")}</div>
+  </details>`;
+}
+
+/* 智慧西語例句挖空（支援冠詞去除、陰陽性/複數變化與動詞變位辨識） */
+function blankExample(w) {
+  if (!w || !w.x) return null;
+  const sent = String(w.x);
+  const normSent = J.norm(sent);
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const raw = String(w.e || "").replace(/[（(].*?[)）]/g, "").replace(/[¿?¡!]/g, "").replace(/\s*\+\s*inf\.?/ig, "").trim();
+  const bare = raw.replace(/^(el|la|los|las|un|una)\s+/i, "").trim();
+
+  /* 嘗試精準詞組或詞根匹配，從長到短 */
+  const cands = new Set();
+  if (raw) cands.add(raw);
+  if (bare) cands.add(bare);
+  if (bare.includes(" ")) cands.add(bare.split(" ")[0]);
+  if (w.r === "v.") {
+    const vc = verbOf(w);
+    if (vc) {
+      vc.list.forEach(f => f.f.split(" / ").forEach(p => {
+        const clean = p.replace(/^(me|te|se|nos|os)\s+/, "").trim();
+        if (clean.length >= 2) cands.add(clean);
+      }));
+      if (vc.base.length >= 4) cands.add(vc.base.slice(0, -2));
+    }
+  }
+  const sorted = [...cands].filter(s => s.length >= 2).sort((a, b) => b.length - a.length);
+  for (const c of sorted) {
+    const nc = J.norm(c);
+    const re = new RegExp(`(^|[^a-zñ])(${escRe(nc)}[a-zñ]{0,4})(?=$|[^a-zñ])`, "i");
+    const m = re.exec(normSent);
+    if (m) {
+      const start = m.index + m[1].length;
+      const end = start + m[2].length;
+      /* 若字元長度一致（西語 NFD 去重音後需對齊原始索引） */
+      let origStart = 0, origEnd = sent.length, ni = 0;
+      for (let i = 0; i < sent.length; i++) {
+        const chunk = J.norm(sent[i]);
+        if (ni === start) origStart = i;
+        ni += chunk.length;
+        if (ni >= end) { origEnd = i + 1; break; }
+      }
+      if (origEnd > origStart && origEnd <= sent.length) {
+        return esc(sent.slice(0, origStart)) + `<span class="blank">？</span>` + esc(sent.slice(origEnd));
+      }
+    }
+  }
+  /* 形容詞/名詞字尾變形（如 alto/alta/altos） */
+  if (bare.length >= 4 && /[oaes]$/.test(bare)) {
+    const stem = J.norm(bare.slice(0, -1));
+    const re = new RegExp(`(^|[^a-zñ])(${escRe(stem)}[a-zñ]{1,3})(?=$|[^a-zñ])`, "i");
+    const m = re.exec(normSent);
+    if (m) {
+      const start = m.index + m[1].length;
+      const end = start + m[2].length;
+      let origStart = 0, origEnd = sent.length, ni = 0;
+      for (let i = 0; i < sent.length; i++) {
+        const chunk = J.norm(sent[i]);
+        if (ni === start) origStart = i;
+        ni += chunk.length;
+        if (ni >= end) { origEnd = i + 1; break; }
+      }
+      if (origEnd > origStart && origEnd <= sent.length) {
+        return esc(sent.slice(0, origStart)) + `<span class="blank">？</span>` + esc(sent.slice(origEnd));
+      }
+    }
+  }
+  return null;
+}
+
+const wordMic = w => J.mic(`data-say-es="${esc(w.e)}"`, "念單字 " + w.e);
+const exMic = w => J.mic(`data-say-es="${esc(w.x)}" data-sent="1"`, "念例句");
+let vcards = [];
+function vcard(w) {
+  const vc = verbOf(w);
+  return `<div class="vc"><div class="hd">${wordMic(w)}<span class="w" lang="es">${esc(w.e)}</span><span class="tag">${esc(J.posInfo(w))}</span>${w.l ? `<span class="tag lv ${esc(w.l)}">${esc(w.l)}</span>` : ""}${vc ? `<span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span>` : ""}</div>
+    <p class="mn">${esc(w.m)}</p>
+    ${w.n ? `<p class="xp"><b>用法</b>${esc(w.n)}</p>` : ""}
+    ${w.x ? `<div class="eg"><div class="el">${exMic(w)}<span lang="es"><b>例句</b>${esc(w.x)}</span><button type="button" class="btn sm" data-slow-ex="${esc(w.x)}">慢速</button></div><p>${esc(w.xz || "")}</p></div>` : ""}
+    ${verbBlock(w, false)}</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-slow-ex]");
+  if (!b) return;
+  e.stopPropagation();
+  J.saySentence(b.dataset.slowEx, 0.68);
+});
+function vrender() {
+  $("#vcount").textContent = vcards.length ? `已連對 ${vcards.length} 個` : "";
+  $("#vlist").innerHTML = vcards.length ? vcards.map(vcard).join("") : `<p class="vhint">連對一個字，它的詞性說明、例句與動詞變位就會出現在這裡。</p>`;
+}
+function vadd(w) { if (vcards.some(v => J.key(v) === J.key(w))) return; vcards.unshift(w); vrender(); }
+
+/* ----- matching ----- */
+function newMatch() {
+  vcards = []; vrender();
+  const p = pool();
+  if (!p.length) { $("#board").innerHTML = `<p class="empty">${emptyMsg()}</p>`; return; }
+  const pick = [], ms = new Set();
+  for (let t = 0; t < 60 && pick.length < Math.min(5, p.length); t++) { const w = nextItem(); if (!w) break; const s = J.short(w.m); if (ms.has(s) || pick.some(x => x.e === w.e)) continue; ms.add(s); pick.push(w); }
+  let miss = 0;
+  let m = J.match($("#board"), pick.map(w => ({ item: w, l: `<span lang="es">${esc(w.e)}</span><small>${esc(w.r)}</small>`, r: esc(J.short(w.m)) })), { lh: "西文",
+    onCardClick: (p, side) => { if (side === "l") J.sayWord(p.item); },
+    onMatch: (p, ok, side) => { if (ok) { if (side !== "l") J.sayWord(p.item); record(p.item, true); vadd(p.item); } else { miss++; record(p.item, false); } $("#mst").innerHTML = `這組連錯 <b>${miss}</b> 次`; },
+    onDone: () => { J.fish && J.fish.track("matchGroup"); },
+    next: newMatch, again: m2 => { m = m2; vcards = []; vrender(); } });
+  $("#mst").textContent = "這組 " + pick.length + " 對";
+  $("#mshow").onclick = () => { m.reveal(); pick.slice().reverse().forEach(vadd); };
+}
+$("#mnew").addEventListener("click", newMatch);
+
+/* ----- single choice ----- */
+let Q = null, cur = null;
+const fbWord = (w, ok) => `${wordMic(w)} <span class="w" lang="es">${esc(w.e)}</span><span class="r">${esc(J.posInfo(w))}</span><p>${esc(w.m)}</p>${w.n ? `<p class="xp"><b>用法</b> ${esc(w.n)}</p>` : ""}${w.x ? `<div class="eg"><div class="el">${exMic(w)}<span class="ej" lang="es">${esc(w.x)}</span><button type="button" class="btn sm" data-slow-ex="${esc(w.x)}">慢速</button></div><p>${esc(w.xz || "")}</p></div>` : ""}${verbBlock(w, false)}${ok ? "" : `<p class="stat">已加入錯字本</p>`}`;
+function newQ() {
+  const box = $("#qbox");
+  const flt = mode === "cloze" ? w => !!blankExample(w) : null;
+  cur = nextItem(flt);
+  if (!cur) {
+    box.innerHTML = `<p class="empty">${mode === "cloze" && pool().length ? "這個範圍暫無可挖空的例句，請切換「西選中」或「聽音選字」。" : emptyMsg()}</p>`;
+    Q = null; return;
+  }
+  const w = cur;
+  if (mode === "read") {
+    const s = J.short(w.m), ds = distract(w, 3, "m", x => J.short(x.m) !== s), opts = shuffle([w, ...ds]);
+    Q = J.mcq({ box, promptHTML: `<div class="ask">這個字是什麼意思？</div><div class="big" lang="es">${esc(w.e)}</div><div class="sub">${esc(J.posInfo(w))}</div>`,
+      options: opts.map(o => esc(J.short(o.m))), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
+    J.sayWord(w);
+  } else if (mode === "zh") {
+    const s = J.short(w.m), ds = distract(w, 3, "e", x => J.short(x.m) !== s), opts = shuffle([w, ...ds]);
+    Q = J.mcq({ box, jp: true, promptHTML: `<div class="ask">哪個西文是這個意思？</div><div class="mid">${esc(s)}</div>`,
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
+  } else if (mode === "cloze") {
+    const blanked = blankExample(w);
+    let ds = distract(w, 3, "e", o => o.r === w.r && J.short(o.m) !== J.short(w.m));
+    while (ds.length < 3) { const more = distract(w, 3 - ds.length, "e", o => !ds.includes(o) && J.short(o.m) !== J.short(w.m)); if (!more.length) break; ds.push(...more); }
+    const opts = shuffle([w, ...ds]);
+    Q = J.mcq({ box, jp: true, long: true,
+      promptHTML: `<div class="ask">讀語境，選出最適合填入空格的單字（${esc(J.posInfo(w))}）</div><div class="sent" lang="es">${blanked}</div><div class="sub">${esc(w.xz || "")}</div>`,
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok),
+      onAnswer: ok => { record(w, ok); J.saySentence(w.x); } });
+  } else {
+    const ds = distract(w, 3, "e", x => J.norm(x.e) !== J.norm(w.e)), opts = shuffle([w, ...ds]);
+    Q = J.mcq({ box, jp: true, promptHTML: `<div class="listen"><div class="ask">聽發音，選出聽到的單字</div><button type="button" class="play" id="pl" aria-label="播放發音（點兩下慢速）">${J.icon.mic}</button>
+      <div class="btns"><button type="button" class="btn sm" id="slow">慢速再聽</button></div></div>`,
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => record(w, ok) });
+    $("#pl").onclick = e => J.sayWord(w, J.tapRate(e.currentTarget)); $("#slow").onclick = () => J.sayWord(w, 0.65);
+    J.sayWord(w);
+  }
+  const notes = {
+    read: "看西文選中文，出題時會念出單字；答完會看到完整釋義、例句與動詞變位。",
+    zh: "題目只顯示前一兩個常用義；答完會看到完整釋義與詞性。",
+    cloze: "語境主動回想：從真實西語例句選出正確單字（名詞/形容詞/動詞皆支援），優先挑選同詞性干擾項；答完自動朗讀完整例句！",
+    listen: "自動選用裝置最自然的西語語音（Edge Natural / Google / Apple 優先），可在下方切換聲音並試聽。"
+  };
+  $("#qnote").textContent = notes[mode];
+}
+$("#qnext").addEventListener("click", newQ);
+$("#qskip").addEventListener("click", newQ);
+J.keys(() => (mode === "read" || mode === "zh" || mode === "cloze" || mode === "listen") ? Q : null, newQ);
+
+/* ----- 動詞分類與 8 大時態活用專區 + 活用測驗 ----- */
+let VQ = null, vqRight = 0, vqTotal = 0, vqStreak = 0, vqQueue = [];
+function verbEntries() {
+  const out = [];
+  for (const w of pool()) {
+    const vc = verbOf(w);
+    if (!vc) continue;
+    if (vGroup === "ar" && vc.kind !== "reg-ar") continue;
+    if (vGroup === "erir" && !(vc.kind === "reg-er" || vc.kind === "reg-ir")) continue;
+    if (vGroup === "stem" && vc.kind !== "stem") continue;
+    if (vGroup === "irreg" && vc.kind !== "irreg") continue;
+    if (vGroup === "refl" && !vc.refl) continue;
+    out.push({ w, vc });
+  }
+  return out;
+}
+function renderVerbFilters() {
+  J.seg($("#vsub"), [["browse", "📚 分類總覽與例句"], ["quiz", "⚡ 動詞活用測驗"]], vSubMode, v => { vSubMode = v; renderVerbMode(); });
+  const allV = pool().map(w => ({ w, vc: verbOf(w) })).filter(x => x.vc);
+  const cAr = allV.filter(x => x.vc.kind === "reg-ar").length;
+  const cErIr = allV.filter(x => x.vc.kind === "reg-er" || x.vc.kind === "reg-ir").length;
+  const cStem = allV.filter(x => x.vc.kind === "stem").length;
+  const cIrr = allV.filter(x => x.vc.kind === "irreg").length;
+  const cRefl = allV.filter(x => x.vc.refl).length;
+  $("#vst").innerHTML = `此範圍共 <b>${allV.length}</b> 個動詞（規則 ${cAr + cErIr}・語幹變化 ${cStem}・不規則 ${cIrr}）`;
+  const chips = [
+    ["all", `全部 (${allV.length})`],
+    ["ar", `規則 -ar (${cAr})`],
+    ["erir", `規則 -er/-ir (${cErIr})`],
+    ["stem", `語幹變化 (${cStem})`],
+    ["irreg", `不規則/-zco (${cIrr})`],
+    ["refl", `反身 -se (${cRefl})`]
+  ];
+  $("#vgf").innerHTML = chips.map(([v, t]) => `<button type="button" data-vg="${v}" aria-pressed="${vGroup === v}">${t}</button>`).join("");
+}
+function renderVerbBrowse() {
+  const q = J.norm($("#vq").value.trim());
+  const list = verbEntries().filter(({ w }) => !q || J.norm(w.e).includes(q) || w.m.toLowerCase().includes(q));
+  if (!list.length) {
+    $("#vbl").innerHTML = `<p class="empty">這個篩選條件下沒有符合的動詞。試試切換上方範圍到「全部」或清除搜尋。</p>`;
+    return;
+  }
+  const LIM = 80;
+  const part = list.slice(0, LIM);
+  $("#vbl").innerHTML = part.map(({ w, vc }) => {
+    const f = vc.forms;
+    return `<div class="vc">
+      <div class="hd">${wordMic(w)}<span class="w" lang="es">${esc(vc.e)}</span><span class="tag lv ${esc(w.l)}">${esc(w.l)}</span><span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span><span class="tag">${esc(vc.subLabel)}</span>${vc.reflTag ? `<span class="tag">${esc(vc.reflTag)}</span>` : ""}</div>
+      <p class="mn">${esc(w.m)}</p>
+      <div class="vcard-quick">
+        <span><b>現在</b>${esc(f.pres1[0])}</span>
+        <span><b>過去</b>${esc(f.pret1[0])}</span>
+        <span><b>未完成</b>${esc(f.imp1[0])}</span>
+        <span><b>未來</b>${esc(f.fut1[0])}</span>
+        <span><b>虛擬式</b>${esc(f.subj1[0])}</span>
+      </div>
+      ${verbBlock(w, false)}
+    </div>`;
+  }).join("") + (list.length > LIM ? `<p class="note">顯示前 ${LIM} 個（共 ${list.length} 個動詞），可用上方級數、分類或搜尋縮小範圍。</p>` : "");
+}
+function renderVerbQuizFormBar() {
+  const fs = [["mix", "綜合隨機"], ["pres1", "現在式 (yo)"], ["pres3", "現在式 (él)"], ["pret1", "簡單過去 (yo)"], ["pret3", "簡單過去 (él)"], ["imp1", "過去未完成"], ["fut1", "未來式"], ["subj1", "現在虛擬式"], ["part", "分詞"]];
+  $("#vqform").innerHTML = fs.map(([v, t]) => `<button type="button" data-vf="${v}" aria-pressed="${vQuizForm === v}">${t}</button>`).join("");
+}
+function vqStat() {
+  $("#vqst").innerHTML = vqTotal ? `答對 <b>${vqRight}/${vqTotal}</b>・連對 <b>${vqStreak}</b>` : "按 1–4 作答，Enter 下一題";
+}
+function newVerbQuiz() {
+  renderVerbQuizFormBar();
+  const box = $("#vqbox");
+  const list = verbEntries();
+  if (!list.length) { box.innerHTML = `<p class="empty">目前範圍沒有可出題的動詞，請切換級數或分類。</p>`; VQ = null; return; }
+  const keys = new Set(list.map(x => J.key(x.w)));
+  vqQueue = vqQueue.filter(x => keys.has(J.key(x.w)));
+  if (!vqQueue.length) vqQueue = shuffle(list);
+  let item = null, qd = null;
+  for (let tries = 0; tries < 20 && vqQueue.length; tries++) {
+    item = vqQueue.shift();
+    qd = V.makeQuiz(item.w, vQuizForm === "mix" ? null : vQuizForm);
+    if (qd) break;
+  }
+  if (!qd) { box.innerHTML = `<p class="empty">暫無可出題的動詞。</p>`; VQ = null; return; }
+  const { w } = item, { conj, target, ans, distractors } = qd;
+  const opts = shuffle([ans, ...distractors]);
+  VQ = J.mcq({
+    box, jp: true, long: true,
+    promptHTML: `<div class="ask">請選出這個動詞的「<b>${esc(target.name)}</b>」（${esc(target.tag)}）</div>
+      <div class="big" lang="es">${esc(conj.e)}</div>
+      <div class="sub">${esc(J.short(w.m))}　<span class="tag ${vgCls(conj.group)}">${esc(conj.shortGroup)}</span> <span class="tag">${esc(conj.subLabel)}</span></div>`,
+    options: opts.map(esc),
+    answer: opts.indexOf(ans),
+    feedback: ok => `<p><b>${esc(target.name)}：</b><span class="w" lang="es">${esc(target.f)}</span> ${J.mic(`data-say-es="${esc(target.f.split(" / ")[0])}"`, "念出變位")}</p>
+      <p class="xp"><b>規則</b> ${esc(conj.rule)}</p>
+      <div class="eg"><div class="el">${J.mic(`data-say-es="${esc(target.ex)}" data-sent="1"`, "念例句")}<span class="ej" lang="es">${esc(target.ex)}</span></div><p>${esc(target.zh)}</p></div>
+      ${verbBlock(w, false)}`,
+    onAnswer: ok => { vqTotal++; if (ok) { vqRight++; vqStreak++; } else vqStreak = 0; vqStat(); record(w, ok); J.speak(target.f.split(" / ")[0]); }
+  });
+  vqStat();
+}
+function renderVerbMode() {
+  renderVerbFilters();
+  $("#v-browse").hidden = vSubMode !== "browse";
+  $("#v-quiz").hidden = vSubMode !== "quiz";
+  if (vSubMode === "browse") renderVerbBrowse();
+  else newVerbQuiz();
+}
+$("#vgf").addEventListener("click", e => { const b = e.target.closest("button[data-vg]"); if (!b) return; vGroup = b.dataset.vg; vqQueue = []; renderVerbMode(); });
+$("#vqform").addEventListener("click", e => { const b = e.target.closest("button[data-vf]"); if (!b) return; vQuizForm = b.dataset.vf; newVerbQuiz(); });
+$("#vq").addEventListener("input", renderVerbBrowse);
+$("#vqnext").addEventListener("click", newVerbQuiz);
+$("#vqskip").addEventListener("click", newVerbQuiz);
+J.keys(() => mode === "verb" && vSubMode === "quiz" ? VQ : null, newVerbQuiz);
+
+/* ----- list ----- */
+function srsTag(w) { const k = J.key(w), t = S.label(k); if (!t) return ""; return `<span class="tag ${S.isGrad(k) ? "old" : S.isDue(k) ? "due" : "lrn"}">${esc(t)}</span>`; }
+let listMap = new Map();
+function renderList() {
+  const q = J.norm($("#q").value.trim()), wb = J.wrong();
+  const p = pool().filter(w => !q || J.norm(w.e).includes(q) || w.m.toLowerCase().includes(q));
+  listMap = new Map(p.map(w => [J.key(w), w]));
+  if (!p.length) { $("#wl").innerHTML = `<p class="empty">${q ? "找不到符合的單字。" : emptyMsg()}</p>`; return; }
+  const g = new Map();
+  p.forEach(w => {
+    const k = srsScope() ? (lv === "due" ? "今日到期" : "溫故知新（已完成 7 次）")
+      : lv === "news" ? w.d
+      : (lv === "all" ? w.l + "・第 " + w.w + " 週" : "第 " + w.w + " 週") + (w.c ? "・" + w.c : "");
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push(w);
+  });
+  const LIM = 600; let shown = 0, html = "";
+  for (const [k, ws] of g) {
+    if (shown >= LIM) break;
+    const part = ws.slice(0, LIM - shown); shown += part.length;
+    html += `<div class="wk"><h3>${esc(k)}<small>${ws.length} 字</small></h3>` + part.map(w => {
+      const c = wb[J.key(w)]?.c, st = J.fish && J.fish.isStudiedWord(J.key(w)), vc = verbOf(w);
+      return `<button type="button" class="row" data-k="${esc(J.key(w))}"><span class="e" lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span> ${esc(w.e)}</span><span class="r">${esc(w.r)}</span><span class="m">${esc(w.m)}${w.x ? `<br><small class="stat" lang="es">${esc(w.x)}</small>` : ""}</span><span>${vc ? `<span class="tag ${vgCls(vc.group)}">${esc(vc.shortGroup)}</span> ` : ""}${c ? `<span class="tag bad">錯 ${c}</span> ` : ""}${srsTag(w) || (st && !c ? `<span class="tag" style="color:var(--ok);border-color:var(--ok)">✓ 已背</span>` : "")}</span></button>${lv === "old" ? `<button type="button" class="btn sm" data-restart="${esc(J.key(w))}">重新複習</button>` : ""}`;
+    }).join("") + `</div>`;
+  }
+  if (p.length > LIM) html += `<p class="note">只顯示前 ${LIM} 個，共 ${p.length} 個。選擇週次或輸入關鍵字可縮小範圍。</p>`;
+  $("#wl").innerHTML = html;
+}
+$("#wl").addEventListener("click", e => {
+  const rs = e.target.closest("[data-restart]");
+  if (rs) { S.restart(rs.dataset.restart); J.toast("已重新排入 7 次複習，明天第 1 次"); J.fish && J.fish.scheduleCloudSync(); renderScope(); renderList(); return; }
+  const b = e.target.closest(".row"); if (!b) return;
+  const w = listMap.get(b.dataset.k); if (!w) return;
+  J.sayWord(w, J.tapRate(b));
+  seen.add(J.key(w)); scopeStat();
+  if (J.fish) J.fish.track("studyWord", { key: J.key(w) });
+  const tail = b.lastElementChild;
+  if (tail && !tail.querySelector(".tag")) tail.innerHTML = `<span class="tag" style="color:var(--ok);border-color:var(--ok)">✓ 已背</span>`;
+});
+$("#v-done-feed").addEventListener("click", () => {
+  const scopeLabel = lv === "news" ? "新聞單字" : (lv === "all" ? "全部" : lv) + (wk !== "all" ? ` 第 ${wk} 週` : "");
+  J.fish && J.fish.finishStudy(`西語單字背誦完成（${scopeLabel}）`);
+});
+$("#q").addEventListener("input", renderList);
+
+/* ----- mode switching ----- */
+function restart() {
+  queue = []; vqQueue = []; scopeStat();
+  $("#s-match").hidden = mode !== "match";
+  $("#s-quiz").hidden = !["read", "zh", "cloze", "listen"].includes(mode);
+  $("#s-verb").hidden = mode !== "verb";
+  $("#s-list").hidden = mode !== "list";
+  if (mode === "match") newMatch();
+  else if (mode === "verb") renderVerbMode();
+  else if (mode === "list") renderList();
+  else { qstat(); newQ(); }
+}
+J.seg($("#mode"), MODES, mode, v => { mode = v; restart(); });
+window.addEventListener("es-cloud-sync", () => { renderScope(); if (mode === "list") renderList(); else scopeStat(); });
+renderScope(); restart();
+})();
+</script>
+</body>
+</html>
