@@ -250,6 +250,11 @@ span.mic{pointer-events:none}
 .wd-x .es{font:600 17px/1.45 var(--font-jps)}
 .wd-x .zh{font-size:14px;color:var(--muted)}
 .voice-pick{max-width:min(100%,300px);min-height:38px;padding:0 10px;font-size:14px;border-radius:10px}
+/* 頂部多聲線選擇器（Gemini 3.8 Flash TTS 西班牙／拉美男女聲 ＋ 離線神經音檔） */
+.vpick{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:0 8px 0 10px;min-height:40px;box-shadow:var(--shadow)}
+.vpick select.vpick-sel{border:0;background:transparent;min-height:36px;padding:0 4px 0 0;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;max-width:230px}
+.vpick select.vpick-sel:focus{outline:none}
+.vpick:focus-within{border-color:var(--ai);box-shadow:0 0 0 3px var(--ai-soft)}
 
 /* verb typing quiz & Spanish accent keypad */
 .vtype-box{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto;width:100%}

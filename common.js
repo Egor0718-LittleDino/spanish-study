@@ -207,9 +207,58 @@ document.addEventListener("click", e => {
   else J.say(b.dataset.sayEs, null, b.dataset.sayEs, rate);
 }, true);
 
-/* ---------- 零卡頓標準西語神經語音引擎（es-ES-ElviraNeural 獨立 MP3 ＋ 裝置語音備援） ---------- */
-let voiceOn = J.load("es.voice", true), esVoice = null, esVoices = [];
+/* ---------- 零卡頓標準西語多引擎語音（Gemini 3.8 Flash TTS 四聲線 ＋ 預錄雙口音神經 MP3 ＋ Web Audio API 無縫播放） ---------- */
+const TTS_ENDPOINT = "https://pcarafriddjfkzkxrvhw.supabase.co/functions/v1/spanish-tts";
+const TTS_ANON = "sb_publishable_pAtFJy33FOU21E3jnNAKOA_Oj1QmaUo";
+const VOICE_ID_KEY = "es.voiceId";
+const AK = "es.accent";
 const VK = "es.voiceName";
+
+J.VOICES = [
+  { id: "gemini:Kore",   engine: "gemini", voice: "Kore",   accent: "es", demo: "audio/gemini/demo_kore.wav",   label: "✨ Gemini 3.8 西班牙女聲・Kore" },
+  { id: "gemini:Orus",   engine: "gemini", voice: "Orus",   accent: "es", demo: "audio/gemini/demo_orus.wav",   label: "✨ Gemini 3.8 西班牙男聲・Orus" },
+  { id: "gemini:Zephyr", engine: "gemini", voice: "Zephyr", accent: "mx", demo: "audio/gemini/demo_zephyr.wav", label: "✨ Gemini 3.8 拉美女聲・Zephyr" },
+  { id: "gemini:Charon", engine: "gemini", voice: "Charon", accent: "mx", demo: "audio/gemini/demo_charon.wav", label: "✨ Gemini 3.8 拉美男聲・Charon" },
+  { id: "pack:es",       engine: "pack",   voice: "Elvira", accent: "es", demo: "",                              label: "⚡ 預錄西班牙女聲（Elvira・離線極速）" },
+  { id: "pack:mx",       engine: "pack",   voice: "Dalia",  accent: "mx", demo: "",                              label: "⚡ 預錄拉美女聲（Dalia・離線極速）" }
+];
+const ACCENT_PAIR = {
+  "gemini:Kore": "gemini:Zephyr", "gemini:Zephyr": "gemini:Kore",
+  "gemini:Orus": "gemini:Charon", "gemini:Charon": "gemini:Orus",
+  "pack:es": "pack:mx", "pack:mx": "pack:es"
+};
+let curVoiceId = J.load(VOICE_ID_KEY, "gemini:Kore");
+if (!J.VOICES.some(v => v.id === curVoiceId)) curVoiceId = "gemini:Kore";
+J.getVoice = () => J.VOICES.find(v => v.id === curVoiceId) || J.VOICES[0];
+J.accent = () => {
+  const v = J.getVoice();
+  const saved = J.load(AK, v.accent);
+  return saved === "mx" ? "mx" : "es";
+};
+J.setVoiceId = id => {
+  const v = J.VOICES.find(x => x.id === id);
+  if (!v) return;
+  curVoiceId = v.id;
+  J.save(VOICE_ID_KEY, curVoiceId);
+  J.save(AK, v.accent);
+  J.$$(".vpick-sel").forEach(s => { if (s.value !== curVoiceId) s.value = curVoiceId; });
+  document.dispatchEvent(new CustomEvent("es-voice", { detail: v }));
+  document.dispatchEvent(new Event("es-accent"));
+};
+J.setAccent = a => {
+  const target = a === "mx" ? "mx" : "es";
+  J.save(AK, target);
+  const v = J.getVoice();
+  if (v.accent !== target && ACCENT_PAIR[v.id]) {
+    curVoiceId = ACCENT_PAIR[v.id];
+    J.save(VOICE_ID_KEY, curVoiceId);
+    J.$$(".vpick-sel").forEach(s => { if (s.value !== curVoiceId) s.value = curVoiceId; });
+    document.dispatchEvent(new CustomEvent("es-voice", { detail: J.getVoice() }));
+  }
+  document.dispatchEvent(new Event("es-accent"));
+};
+
+let voiceOn = J.load("es.voice", true), esVoice = null, esVoices = [];
 const voiceScore = v => {
   const n = v.name || "", l = (v.lang || "").replace("_", "-");
   let s = /^es-ES/i.test(l) ? 30 : /^es-(MX|US|419|AR|CO)/i.test(l) ? 22 : /^es/i.test(l) ? 15 : -999;
@@ -247,6 +296,11 @@ function toSpokenSpanish(raw) {
   s = s.replace(/[～〜_]+/g, " ");
   s = s.replace(/\.{3,}|…/g, ", ");
   s = s.replace(/\s*\/\s*/g, ", ");
+  s = s.replace(/\bONG\b/g, "o ene ge");
+  s = s.replace(/\bCO2\b/g, "ce o dos");
+  s = s.replace(/\bDELE\s+B2\b/g, "DELE be dos");
+  s = s.replace(/\bsiglo\s+XV\b/gi, "siglo quince");
+  s = s.replace(/\bsiglo\s+XIX\b/gi, "siglo diecinueve");
   return s.replace(/\s+/g, " ").replace(/^[,;:\s]+|[,;:\s]+$/g, "").trim();
 }
 J.toSpoken = toSpokenSpanish;
@@ -296,15 +350,87 @@ async function clipHash(text) {
   hashCache.set(k, h);
   return h;
 }
+J.clipHash = clipHash;
 
-const AK = "es.accent";
-J.accent = () => (J.load(AK, "es") === "mx" ? "mx" : "es");
-J.setAccent = a => { J.save(AK, a === "mx" ? "mx" : "es"); document.dispatchEvent(new Event("es-accent")); };
+/* IndexedDB 持久快取（避免同一西語單字或例句重複呼叫 Gemini 3.8 TTS API） */
+let idbPromise = null;
+function openTtsDb() {
+  if (idbPromise) return idbPromise;
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  idbPromise = new Promise(resolve => {
+    try {
+      const req = indexedDB.open("spanish-tts-cache-v1", 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("clips")) req.result.createObjectStore("clips"); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+  return idbPromise;
+}
+async function idbGet(key) {
+  const db = await openTtsDb(); if (!db) return null;
+  return new Promise(res => {
+    try {
+      const r = db.transaction("clips", "readonly").objectStore("clips").get(key);
+      r.onsuccess = () => res(r.result || null); r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+async function idbPut(key, val) {
+  const db = await openTtsDb(); if (!db) return;
+  try { db.transaction("clips", "readwrite").objectStore("clips").put(val, key); } catch (e) {}
+}
 
+/* Web Audio API 零爆音零卡頓播放核心（正常倍速直解 AudioBuffer ＋ 慢速採保留音高 HTML5 Audio） */
 const player = new Audio();
 player.preload = "auto";
+let audioCtx = null;
+let activeNodes = [];
+function getCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) try { audioCtx = new AC(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+const unlockAudio = () => { getCtx(); document.removeEventListener("pointerdown", unlockAudio); };
+document.addEventListener("pointerdown", unlockAudio, { passive: true });
+
+function b64ToAb(b64) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8.buffer;
+}
+
+const audioBufCache = new Map();
+const decodeInflight = new Map();
 const clipBlobCache = new Map();
+const clipAbCache = new Map();
 const clipMissing = new Set();
+const gemMem = new Map();
+const gemInflight = new Map();
+let gemCooldownUntil = 0;
+let quotaWarnedAt = 0;
+
+function decodeAudioBuffer(cacheKey, ab) {
+  if (audioBufCache.has(cacheKey)) return Promise.resolve(audioBufCache.get(cacheKey));
+  if (decodeInflight.has(cacheKey)) return decodeInflight.get(cacheKey);
+  const ctx = getCtx(); if (!ctx) return Promise.resolve(null);
+  const copy = ab.slice(0);
+  const pr = ctx.decodeAudioData(copy).then(buf => {
+    if (audioBufCache.size > 240) {
+      const firstKey = audioBufCache.keys().next().value;
+      if (firstKey) audioBufCache.delete(firstKey);
+    }
+    audioBufCache.set(cacheKey, buf);
+    decodeInflight.delete(cacheKey);
+    return buf;
+  }).catch(() => { decodeInflight.delete(cacheKey); return null; });
+  decodeInflight.set(cacheKey, pr);
+  return pr;
+}
+
 let audioIndex = null, audioIndexPromise = null;
 function loadAudioIndex() {
   if (audioIndex) return Promise.resolve(audioIndex);
@@ -331,7 +457,37 @@ function resolveClipPath(h, idx, useMx) {
   if (!dir) return null;
   return "audio/" + dir + "/" + rec[1] + "_" + h.slice(0, 8) + ".mp3";
 }
-function playUrlOnce(url, speed, mySeq) {
+
+async function fetchRelArrayBuffer(relPath, ck) {
+  if (!relPath || clipMissing.has(ck)) return null;
+  if (clipAbCache.has(ck)) return clipAbCache.get(ck);
+  try {
+    const res = await fetch(relPath);
+    if (!res.ok) { clipMissing.add(ck); return null; }
+    const ab = await res.arrayBuffer();
+    if (ab.byteLength < 400) { clipMissing.add(ck); return null; }
+    if (clipAbCache.size > 160) {
+      const fk = clipAbCache.keys().next().value;
+      if (fk) clipAbCache.delete(fk);
+    }
+    clipAbCache.set(ck, ab);
+    return ab;
+  } catch (e) { return null; }
+}
+async function fetchClipUrl(h, idx, useMx) {
+  const ck = (useMx ? "mx:" : "es:") + h;
+  if (!h || clipMissing.has(ck)) return null;
+  const cached = clipBlobCache.get(ck);
+  if (cached) return cached;
+  const relPath = resolveClipPath(h, idx, useMx);
+  const ab = await fetchRelArrayBuffer(relPath, ck);
+  if (!ab) return null;
+  const url = URL.createObjectURL(new Blob([ab], { type: "audio/mpeg" }));
+  clipBlobCache.set(ck, url);
+  return url;
+}
+
+function playUrlHtml5(url, speed, mySeq) {
   return new Promise((resolve, reject) => {
     if (mySeq !== playSeq) return resolve(false);
     player.onended = () => resolve(true);
@@ -348,25 +504,94 @@ function playUrlOnce(url, speed, mySeq) {
     });
   });
 }
-async function fetchClipUrl(h, idx, useMx) {
-  const ck = (useMx ? "mx:" : "es:") + h;
-  if (!h || clipMissing.has(ck)) return null;
-  const cached = clipBlobCache.get(ck);
-  if (cached) return cached;
-  const relPath = resolveClipPath(h, idx, useMx);
-  if (!relPath) { clipMissing.add(ck); return null; }
-  try {
-    const res = await fetch(relPath);
-    if (!res.ok) { clipMissing.add(ck); return null; }
-    const blob = await res.blob();
-    if (blob.size < 400) { clipMissing.add(ck); return null; }
-    const url = URL.createObjectURL(blob);
-    clipBlobCache.set(ck, url);
-    return url;
-  } catch (e) {
-    return null;
-  }
+
+function playDecodedBuffer(buf, mySeq, isWav) {
+  const ctx = getCtx();
+  if (!ctx || !buf || mySeq !== playSeq) return Promise.resolve(false);
+  return new Promise(resolve => {
+    try {
+      const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = buf;
+      const trimStart = isWav ? 0 : (buf.duration > 0.28 ? 0.022 : 0);
+      const playDur = Math.max(0.05, buf.duration - trimStart);
+      const t0 = ctx.currentTime + 0.004;
+      const fadeOut = Math.min(0.012, playDur * 0.15);
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(1.0, t0 + 0.005);
+      if (playDur > fadeOut + 0.01) {
+        gain.gain.setValueAtTime(1.0, t0 + playDur - fadeOut);
+        gain.gain.linearRampToValueAtTime(0.001, t0 + playDur);
+      }
+      src.connect(gain); gain.connect(ctx.destination);
+      const entry = { src, gain };
+      activeNodes.push(entry);
+      src.onended = () => {
+        activeNodes = activeNodes.filter(x => x !== entry);
+        resolve(true);
+      };
+      src.start(t0, trimStart);
+    } catch (e) { resolve(false); }
+  });
 }
+
+async function playBufferOrHtml5(cacheKey, ab, mime, speed, mySeq) {
+  const isWav = mime === "audio/wav";
+  const isNormalSpeed = Math.abs(speed - 1.0) < 0.02;
+  const ctx = getCtx();
+  if (ctx && isNormalSpeed) {
+    const buf = await decodeAudioBuffer(cacheKey, ab);
+    if (mySeq !== playSeq) return true;
+    if (buf) {
+      const ok = await playDecodedBuffer(buf, mySeq, isWav);
+      if (ok) return true;
+    }
+  }
+  if (mySeq !== playSeq) return true;
+  let url = clipBlobCache.get(cacheKey);
+  if (!url) {
+    url = URL.createObjectURL(new Blob([ab], { type: mime || "audio/mpeg" }));
+    clipBlobCache.set(cacheKey, url);
+  }
+  try {
+    await playUrlHtml5(url, speed, mySeq);
+    return true;
+  } catch (e) { return false; }
+}
+
+J.fetchGeminiAudio = async (rawText, voiceName, accent, slow) => {
+  const text = toSpokenSpanish(rawText);
+  if (!text) return null;
+  const v = J.getVoice();
+  const vName = voiceName || (v.engine === "gemini" ? v.voice : "Kore");
+  const acc = accent === "mx" ? "mx" : "es";
+  const k = `${vName}::${acc}::${slow ? "s" : "n"}::${text}`;
+  if (gemMem.has(k)) return gemMem.get(k);
+  const cached = await idbGet(k);
+  if (cached) { gemMem.set(k, cached); return cached; }
+  if (Date.now() < gemCooldownUntil) return null;
+  if (gemInflight.has(k)) return gemInflight.get(k);
+  const pr = fetch(TTS_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": TTS_ANON },
+    body: JSON.stringify({ text, voice: vName, accent: acc, slow: !!slow })
+  }).then(async r => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.audio) {
+      if (r.status === 404 || r.status >= 500) gemCooldownUntil = Date.now() + 45000;
+      if (r.status === 429 && Date.now() - quotaWarnedAt > 30000) {
+        quotaWarnedAt = Date.now();
+        J.toast("Gemini 3.8 語音速率暫滿，已自動無縫切換預錄神經語音");
+      }
+      return null;
+    }
+    gemMem.set(k, j.audio);
+    idbPut(k, j.audio);
+    return j.audio;
+  }).catch(() => { gemCooldownUntil = Date.now() + 30000; return null; })
+    .finally(() => gemInflight.delete(k));
+  gemInflight.set(k, pr);
+  return pr;
+};
 
 let speakTimer = 0;
 let noVoiceWarned = false;
@@ -382,7 +607,8 @@ J.speak = (t, rate, opt) => {
     speechSynthesis.cancel(); clearTimeout(speakTimer);
     speakTimer = setTimeout(() => {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = esVoice ? esVoice.lang : "es-ES"; if (esVoice) u.voice = esVoice;
+      u.lang = esVoice ? esVoice.lang : (J.accent() === "mx" ? "es-MX" : "es-ES");
+      if (esVoice) u.voice = esVoice;
       const natural = esVoice && /natural|neural|premium|enhanced|google/i.test(esVoice.name);
       u.rate = rate || ((opt && opt.sentence) ? (natural ? 0.95 : 0.9) : (natural ? 0.9 : 0.85));
       u.pitch = 1; u.volume = 1;
@@ -403,9 +629,34 @@ function stopAudio(skipExt) {
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   try { player.pause(); player.onended = null; player.onerror = null; } catch (e) {}
   clearTimeout(speakTimer);
+  if (activeNodes.length) {
+    const nodes = activeNodes;
+    activeNodes = [];
+    const ctx = audioCtx;
+    nodes.forEach(({ src, gain }) => {
+      try {
+        src.onended = null;
+        if (ctx && gain) {
+          const now = ctx.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(0.001, gain.gain.value || 1), now);
+          gain.gain.linearRampToValueAtTime(0.0001, now + 0.008);
+          src.stop(now + 0.01);
+        } else src.stop();
+      } catch (e) {}
+    });
+  }
   if (!skipExt) extAudioStoppers.forEach(fn => { try { fn(); } catch (e) {} });
 }
 J.stopAudio = stopAudio;
+
+async function playLocalDemo(v, mySeq) {
+  if (!v || !v.demo) return false;
+  const ab = await fetchRelArrayBuffer(v.demo, "demo:" + v.id);
+  if (!ab || mySeq !== playSeq) return false;
+  return playBufferOrHtml5("demo:" + v.id, ab, "audio/wav", 1.0, mySeq);
+}
+
 J.say = async (key, pack, text, rate, opt) => {
   const raw = text || key;
   if (!voiceOn || !raw) return;
@@ -414,80 +665,182 @@ J.say = async (key, pack, text, rate, opt) => {
   const mySeq = ++playSeq;
   stopAudio();
 
-  /* 1. 優先播放微軟預錄神經語音 MP3（支援 🇪🇸 西班牙 Elvira 與 🇲🇽 拉美 Dalia 雙口音！） */
   const customVoice = J.load(VK, "");
-  if (!customVoice) {
-    const idx = await loadAudioIndex();
+  if (customVoice) {
+    if (mySeq === playSeq) J.speak(spoken, rate, opt);
+    return;
+  }
+
+  const v = J.getVoice();
+  const speed = (rate && rate < 0.85) ? 0.78 : (rate && rate > 1.05 ? rate : 1.0);
+  const isSlow = speed < 0.9;
+  const acc = (opt && opt.accent) ? (opt.accent === "mx" ? "mx" : "es") : J.accent();
+
+  /* 1. 若選用 Gemini 3.8 Flash TTS 四聲線，優先使用（含本地極速試聽 WAV ＋ IndexedDB 持久快取） */
+  if (v.engine === "gemini") {
+    if (!isSlow && spoken === "Hola, ¿qué tal? Me alegro mucho de verte." && v.demo) {
+      const okDemo = await playLocalDemo(v, mySeq);
+      if (okDemo || mySeq !== playSeq) return;
+    }
+    const wavB64 = await J.fetchGeminiAudio(spoken, v.voice, acc, isSlow);
     if (mySeq !== playSeq) return;
-    const speed = (rate && rate < 0.85) ? 0.76 : (rate && rate > 1.05 ? rate : 1.0);
-    const wantMx = (opt && opt.accent ? opt.accent : J.accent()) === "mx";
-    const cands = [...new Set([spoken, spoken.toLowerCase(), spoken.charAt(0).toUpperCase() + spoken.slice(1)])];
-    const order = wantMx ? [true, false] : [false];
-    for (const useMx of order) {
-      const map = useMx ? (idx && idx.mx) : (idx && idx.files);
-      if (!map) continue;
-      for (const c of cands) {
-        const h = await clipHash(c);
+    if (wavB64) {
+      const ck = `gem::${v.voice}::${acc}::${isSlow ? "s" : "n"}::${spoken}`;
+      const ok = await playBufferOrHtml5(ck, b64ToAb(wavB64), "audio/wav", 1.0, mySeq);
+      if (ok || mySeq !== playSeq) return;
+    }
+  }
+
+  /* 2. 離線預錄神經語音 MP3（3,504 支雙口音音檔，Web Audio API 零卡頓播放，亦為 Gemini 速率滿時之無縫備援） */
+  const idx = await loadAudioIndex();
+  if (mySeq !== playSeq) return;
+  const wantMx = acc === "mx";
+  const cands = [...new Set([spoken, spoken.toLowerCase(), spoken.charAt(0).toUpperCase() + spoken.slice(1)])];
+  const order = wantMx ? [true, false] : [false];
+  for (const useMx of order) {
+    const map = useMx ? (idx && idx.mx) : (idx && idx.files);
+    if (!map) continue;
+    for (const c of cands) {
+      const h = await clipHash(c);
+      if (mySeq !== playSeq) return;
+      if (map[h]) {
+        const ck = (useMx ? "mx:" : "es:") + h;
+        const rel = resolveClipPath(h, idx, useMx);
+        const ab = await fetchRelArrayBuffer(rel, ck);
         if (mySeq !== playSeq) return;
-        if (map[h]) {
-          const url = await fetchClipUrl(h, idx, useMx);
-          if (mySeq !== playSeq) return;
-          if (url) {
-            try { await playUrlOnce(url, speed, mySeq); return; } catch (e) {}
-            if (mySeq !== playSeq) return;
-          }
+        if (ab) {
+          const ok = await playBufferOrHtml5(ck, ab, "audio/mpeg", speed, mySeq);
+          if (ok || mySeq !== playSeq) return;
         }
       }
     }
   }
-  /* 2. 動態變位或自選裝置聲音 → 備援裝置西語語音 */
+
+  /* 3. 若在預錄極速模式遇到動態變位或個人筆記生字（不在預錄清單內），改用 Gemini 3.8 即時合成 */
+  if (v.engine !== "gemini") {
+    const gemVoice = wantMx ? "Zephyr" : "Kore";
+    const wavB64 = await J.fetchGeminiAudio(spoken, gemVoice, acc, isSlow);
+    if (mySeq !== playSeq) return;
+    if (wavB64) {
+      const ck = `gem::${gemVoice}::${acc}::${isSlow ? "s" : "n"}::${spoken}`;
+      const ok = await playBufferOrHtml5(ck, b64ToAb(wavB64), "audio/wav", 1.0, mySeq);
+      if (ok || mySeq !== playSeq) return;
+    }
+  }
+
+  /* 4. 最終備援：瀏覽器原生西語語音 */
   if (mySeq === playSeq) J.speak(spoken, rate, opt);
 };
-/* 循序無縫播放多個音檔片段（供 0–1,000,000 數字與時間聽力使用） */
+
+/* 循序無縫播放多個音檔片段（Web Audio API 精準時間軸排程，徹底消除 0–1,000,000 數字與時間聽力停頓卡頓） */
 J.saySeq = async (parts, rate, opt) => {
   if (!voiceOn || !Array.isArray(parts) || !parts.length) return;
   const mySeq = ++playSeq;
   stopAudio();
+  const speed = (rate && rate < 0.85) ? 0.8 : 1.0;
+  const acc = (opt && opt.accent) ? (opt.accent === "mx" ? "mx" : "es") : J.accent();
+  const v = J.getVoice();
+
+  /* 若選用 Gemini 3.8，整句自然合成數字與時間更流暢；失敗時自動無縫接軌離線預錄積木音檔 */
+  if (v.engine === "gemini" && !J.load(VK, "")) {
+    const fullText = parts.join(" ");
+    const wavB64 = await J.fetchGeminiAudio(fullText, v.voice, acc, speed < 0.9);
+    if (mySeq !== playSeq) return;
+    if (wavB64) {
+      const ck = `gem::${v.voice}::${acc}::${speed < 0.9 ? "s" : "n"}::${fullText}`;
+      const ok = await playBufferOrHtml5(ck, b64ToAb(wavB64), "audio/wav", 1.0, mySeq);
+      if (ok || mySeq !== playSeq) return;
+    }
+  }
+
   const idx = await loadAudioIndex();
   if (mySeq !== playSeq) return;
-  const speed = (rate && rate < 0.85) ? 0.8 : 1.0;
-  const wantMx = (opt && opt.accent ? opt.accent : J.accent()) === "mx";
-  const urls = [];
-  for (const part of parts) {
+  const wantMx = acc === "mx";
+  const items = await Promise.all(parts.map(async part => {
     const sp = toSpokenSpanish(part);
     const h = await clipHash(sp);
-    if (mySeq !== playSeq) return;
-    let u = wantMx ? await fetchClipUrl(h, idx, true) : null;
-    if (!u) u = await fetchClipUrl(h, idx, false);
-    if (!u) { if (mySeq === playSeq) J.speak(parts.join(" "), rate); return; }
-    urls.push(u);
+    if (!h || !idx) return null;
+    for (const useMx of (wantMx ? [true, false] : [false])) {
+      const rel = resolveClipPath(h, idx, useMx);
+      if (!rel) continue;
+      const ck = (useMx ? "mx:" : "es:") + h;
+      const ab = await fetchRelArrayBuffer(rel, ck);
+      if (ab) return { ck, ab };
+    }
+    return null;
+  }));
+  if (mySeq !== playSeq) return;
+  if (items.some(x => !x)) {
+    if (mySeq === playSeq) J.speak(parts.join(" "), rate, opt);
+    return;
   }
-  for (const u of urls) {
+
+  /* 正常倍速使用 Web Audio API 預解碼＋精準時間軸無縫排程（零斷訊、零爆音） */
+  const ctx = getCtx();
+  if (ctx && Math.abs(speed - 1.0) < 0.02) {
+    const bufs = await Promise.all(items.map(it => decodeAudioBuffer(it.ck, it.ab)));
     if (mySeq !== playSeq) return;
-    try { await playUrlOnce(u, speed, mySeq); } catch (e) { break; }
+    if (bufs.every(Boolean)) {
+      let t = ctx.currentTime + 0.01;
+      for (const buf of bufs) {
+        const trimStart = buf.duration > 0.28 ? 0.022 : 0;
+        const playDur = Math.max(0.05, buf.duration - trimStart);
+        const src = ctx.createBufferSource(), gain = ctx.createGain();
+        src.buffer = buf;
+        const fadeOut = Math.min(0.012, playDur * 0.15);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(1.0, t + 0.005);
+        if (playDur > fadeOut + 0.01) {
+          gain.gain.setValueAtTime(1.0, t + playDur - fadeOut);
+          gain.gain.linearRampToValueAtTime(0.001, t + playDur);
+        }
+        src.connect(gain); gain.connect(ctx.destination);
+        const entry = { src, gain };
+        activeNodes.push(entry);
+        src.onended = () => { activeNodes = activeNodes.filter(x => x !== entry); };
+        src.start(t, trimStart);
+        t += playDur + 0.032;
+      }
+      return;
+    }
+  }
+
+  /* 慢速模式保留音高逐段播放 */
+  for (const it of items) {
+    if (mySeq !== playSeq) return;
+    let url = clipBlobCache.get(it.ck);
+    if (!url) { url = URL.createObjectURL(new Blob([it.ab], { type: "audio/mpeg" })); clipBlobCache.set(it.ck, url); }
+    try { await playUrlHtml5(url, speed, mySeq); } catch (e) { break; }
   }
 };
 J.saySentence = (t, rate, opt) => J.say(t, null, t, rate, { ...(opt || {}), sentence: true });
 J.sayWord = (w, rate, opt) => J.say(w.e, null, w.e, rate, opt);
+
+/* 頂部多聲線選擇器（對標日檢站 .vpick，提供 4 款 Gemini 3.8 Flash TTS 男女聲 ＋ 2 款離線神經口音包） */
+J.voicePickerHTML = () => `<label class="vpick" title="切換西語發音模型（Gemini 3.8 Flash TTS 四聲線／離線預錄神經音檔）"><span aria-hidden="true">🎙️</span><select class="vpick-sel" aria-label="選擇西語語音聲線">${J.VOICES.map(v => `<option value="${v.id}"${v.id === curVoiceId ? " selected" : ""}>${J.esc(v.label)}</option>`).join("")}</select></label>`;
+document.addEventListener("change", e => {
+  const s = e.target.closest(".vpick-sel");
+  if (!s) return;
+  J.setVoiceId(s.value);
+  const v = J.getVoice();
+  J.toast(`已切換語音：${v.label}`);
+  if (voiceOn) J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte.");
+});
+
 J.voiceBtn = el => {
   const set = () => { el.textContent = "發音：" + (voiceOn ? "開" : "關"); el.setAttribute("aria-pressed", voiceOn); };
   set(); el.addEventListener("click", () => { voiceOn = !voiceOn; J.save("es.voice", voiceOn); set(); if (!voiceOn) { ++playSeq; stopAudio(); } });
-  const accBtn = document.createElement("button"); accBtn.type = "button"; accBtn.className = "btn sm";
-  const setAcc = () => { accBtn.textContent = J.accent() === "mx" ? "🇲🇽 拉美腔 Dalia" : "🇪🇸 西班牙腔 Elvira"; accBtn.setAttribute("aria-pressed", J.accent() === "mx"); };
-  setAcc();
-  accBtn.addEventListener("click", () => { J.setAccent(J.accent() === "mx" ? "es" : "mx"); setAcc(); J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."); });
-  document.addEventListener("es-accent", setAcc);
-  const sel = document.createElement("select"); sel.className = "voice-pick"; sel.setAttribute("aria-label", "選擇西語聲音");
-  const test = document.createElement("button"); test.type = "button"; test.className = "btn sm"; test.textContent = "試聽";
+  const test = document.createElement("button"); test.type = "button"; test.className = "btn sm"; test.textContent = "試聽目前聲線";
+  test.addEventListener("click", () => J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."));
+  const sel = document.createElement("select"); sel.className = "voice-pick"; sel.setAttribute("aria-label", "裝置備援語音");
   const fill = () => {
     const vs = esVoices, want = J.load(VK, "");
-    sel.innerHTML = `<option value="">預錄神經語音（西班牙／拉美雙口音）</option>` +
-      vs.map(v => `<option value="${J.esc(v.name)}"${v.name === want ? " selected" : ""}>裝置：${J.esc(v.name.replace(/^Microsoft\s+/, ""))}（${J.esc(v.lang)}）</option>`).join("");
+    sel.innerHTML = `<option value="">使用上方主聲線（Gemini 3.8／預錄神經音檔）</option>` +
+      vs.map(v => `<option value="${J.esc(v.name)}"${v.name === want ? " selected" : ""}>改用裝置語音：${J.esc(v.name.replace(/^Microsoft\s+/, ""))}（${J.esc(v.lang)}）</option>`).join("");
   };
   fill(); document.addEventListener("es-voices", fill);
   sel.addEventListener("change", () => { J.setVoice(sel.value); J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."); });
-  test.addEventListener("click", () => J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."));
-  el.after(accBtn, sel, test);
+  el.after(test, sel);
 };
 
 /* word detail: 詞性說明＋例句（含播放鈕） */
@@ -528,7 +881,8 @@ J.nav = active => {
   const items = [["index.html", "首頁"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
   const el = document.createElement("header"); el.className = "top";
   el.innerHTML = `<a class="brand" href="index.html"><span class="seal" lang="es">Ñ</span><span>西語 DELE B2 學習站</span></a>
-  <nav class="nav" aria-label="主選單">${items.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+  <nav class="nav" aria-label="主選單">${items.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+  ${J.voicePickerHTML()}`;
   const wrap = document.querySelector(".wrap");
   wrap.prepend(el);
   if (J.fish && J.fish.mount) J.fish.mount(el);

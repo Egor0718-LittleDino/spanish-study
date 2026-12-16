@@ -147,14 +147,7 @@ async function resolveReportUrl(text) {
   const idx = await J.audioIndex();
   const spoken = J.toSpoken(text);
   const wantMx = J.accent() === "mx";
-  const k = "f|" + spoken;
-  let h = "";
-  try {
-    if (window.crypto && crypto.subtle) {
-      const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(k));
-      h = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
-    }
-  } catch (e) {}
+  const h = await J.clipHash(spoken);
   if (!h || !idx) return null;
   const order = wantMx ? [idx.mx, idx.files] : [idx.files];
   for (const map of order) {

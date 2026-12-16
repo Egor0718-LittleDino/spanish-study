@@ -28,6 +28,11 @@ export function toSpokenSpanish(raw) {
   s = s.replace(/[～〜_]+/g, ' ');
   s = s.replace(/\.{3,}|…/g, ', ');
   s = s.replace(/\s*\/\s*/g, ', ');
+  s = s.replace(/\bONG\b/g, 'o ene ge');
+  s = s.replace(/\bCO2\b/g, 'ce o dos');
+  s = s.replace(/\bDELE\s+B2\b/g, 'DELE be dos');
+  s = s.replace(/\bsiglo\s+XV\b/gi, 'siglo quince');
+  s = s.replace(/\bsiglo\s+XIX\b/gi, 'siglo diecinueve');
   s = s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim();
   return s;
 }
