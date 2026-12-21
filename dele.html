@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DELE B2 寫作與口說工作坊｜西語 DELE B2 學習站</title>
+<title>DELE 分級寫作與口說工作坊（A1 / B2 / C1）｜西語學習站</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
@@ -35,9 +35,10 @@ textarea.draft:focus{outline:none;border-color:var(--ai)}
 </head>
 <body>
 <div class="wrap">
-<h1>DELE B2 寫作與口說工作坊</h1>
-<p class="lede">收錄 <b>12 題 DELE B2 高頻真題類型</b>（6 題 Prueba 3 書信與評論文 ＋ 6 題 Prueba 4 口說提案與情境獨白），內建考場倒數計時器、150–180 字數統計、B2 評分檢核表、一鍵插入連接詞與神經語音範文。</p>
+<h1>DELE B2 寫作與口說工作坊（含 A1／B2／C1 全分級真題）</h1>
+<p class="lede">收錄 <b>30 題官方教材分級真題</b>（<b>A1 入門 6 題</b> ＋ <b>B2 核心 16 題</b> ＋ <b>C1 高階 8 題</b>），完整涵蓋 Prueba 3 寫作書信／評論文與 Prueba 4 口說獨白，內建考場倒數計時器、各級字數檢核、評分自檢表、一鍵插入句型與神經語音範文。</p>
 
+<div class="bar"><div class="seg" id="dlv" role="group" aria-label="DELE 級數切換"></div><span class="stat" id="dstat"></span></div>
 <div class="tabs" id="part" role="group" aria-label="考科切換"></div>
 <div class="vchips" id="tlist" role="group" aria-label="題目選擇"></div>
 
@@ -62,26 +63,41 @@ const DONE_K = "es.dele.done.v1";
 const drafts = J.load(DRAFT_K, {});
 const doneMap = J.load(DONE_K, {});
 
-let part = location.hash.toLowerCase() === "#speak" ? "speak" : "write";
-let curId = D.tasks.find(t => t.part === part)?.id || D.tasks[0].id;
+const h = location.hash.slice(1).toLowerCase();
+let lv = ["a1", "b2", "c1"].includes(h) ? h.toUpperCase() : "all";
+let part = h === "speak" ? "speak" : "write";
+let curId = "";
 let timerId = null, secsLeft = 0, running = false;
 
 function stopTimer() { clearInterval(timerId); timerId = null; running = false; }
 function fmtSec(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function scopedTasks(p) {
+  return D.tasks.filter(t => (lv === "all" || (t.l || "B2") === lv) && (!p || t.part === p));
+}
+function renderNavBars() {
+  const wCnt = scopedTasks("write").length, sCnt = scopedTasks("speak").length;
+  J.seg($("#dlv"), [["all", `全部 (${D.tasks.length})`], ["A1", "A1 入門 (6)"], ["B2", "B2 中高 (16)"], ["C1", "C1 精熟 (8)"]], lv, v => { lv = v; curId = ""; renderTask(); });
+  J.seg($("#part"), [["write", `✍️ 寫作工作坊（Prueba 3・${wCnt} 題）`], ["speak", `🗣️ 口說獨白特訓（Prueba 4・${sCnt} 題）`]], part, v => { part = v; curId = ""; renderTask(); });
+  const doneN = D.tasks.filter(t => doneMap[t.id]).length;
+  $("#dstat").innerHTML = `已完成 <b>${doneN}/${D.tasks.length}</b> 題`;
+}
 
 function renderList() {
-  const ts = D.tasks.filter(t => t.part === part);
+  const ts = scopedTasks(part);
+  if (!ts.length) { $("#tlist").innerHTML = ""; return null; }
   if (!ts.some(t => t.id === curId)) curId = ts[0].id;
-  $("#tlist").innerHTML = ts.map(t => `<button type="button" data-tid="${t.id}" aria-pressed="${t.id === curId}">${doneMap[t.id] ? "✓ " : ""}${t.id}・${esc(t.title)}</button>`).join("");
+  $("#tlist").innerHTML = ts.map(t => `<button type="button" data-tid="${t.id}" aria-pressed="${t.id === curId}">${doneMap[t.id] ? "✓ " : ""}[${esc(t.l || "B2")}] ${t.id}・${esc(t.title)}</button>`).join("");
+  return ts.find(x => x.id === curId) || ts[0];
 }
 
 const ACCENT_KEYS = ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"];
 
 function renderTask() {
   stopTimer();
-  renderList();
-  const t = D.tasks.find(x => x.id === curId);
-  if (!t) return;
+  renderNavBars();
+  const t = renderList();
+  if (!t) { $("#work").innerHTML = `<p class="empty">此篩選目前沒有題目。</p>`; return; }
+  const tLv = t.l || "B2";
   const isWrite = t.part === "write";
   secsLeft = (isWrite ? (t.mins || 25) : (t.prepMin || 2)) * 60;
   const saved = drafts[t.id] || "";
@@ -90,8 +106,9 @@ function renderTask() {
   $("#work").innerHTML = `<div class="dgrid">
     <div class="card">
       <div class="btns" style="align-items:center;margin-bottom:8px">
-        <span class="lv B2">${esc(t.id)}</span>
+        <span class="lv ${esc(tLv)}">${esc(tLv)}・${esc(t.id)}</span>
         <span class="tag">${esc(t.type)}</span>
+        ${t.src ? `<span class="tag">${esc(t.src)}</span>` : ""}
         ${isDone ? `<span class="tag old">✓ 已完成練習</span>` : ""}
       </div>
       <h2 style="margin:0 0 8px">${esc(t.title)}</h2>
@@ -102,14 +119,14 @@ function renderTask() {
         <div class="btns">
           <button type="button" class="btn sm p" id="tgo">▶ 開始計時</button>
           <button type="button" class="btn sm" id="trst">重設</button>
-          ${!isWrite ? `<button type="button" class="btn sm" id="tprep">準備 2 分</button><button type="button" class="btn sm" id="ttalk">獨白 3 分</button>` : ""}
+          ${!isWrite ? `<button type="button" class="btn sm" id="tprep">準備 ${t.prepMin || 2} 分</button><button type="button" class="btn sm" id="ttalk">獨白 ${t.talkMin || 3} 分</button>` : ""}
         </div>
       </div>
 
-      <div class="stat" style="margin-bottom:4px"><b>點選一鍵插入 B2 高分句型：</b></div>
+      <div class="stat" style="margin-bottom:4px"><b>點選一鍵插入 ${esc(tLv)} 高分句型：</b></div>
       <div class="phrase-bank" id="pbank">${t.phrases.map(p => `<button type="button" data-ph="${esc(p)}" lang="es">${esc(p)}</button>`).join("")}</div>
 
-      <textarea class="draft" id="draft" lang="es" placeholder="${isWrite ? "在這裡開始寫作草稿（自動儲存在本機，目標 150–180 字）..." : "在這裡整理 2 分鐘口說大綱與關鍵詞，再對著計時器開口說 3 分鐘..."}">${esc(saved)}</textarea>
+      <textarea class="draft" id="draft" lang="es" placeholder="${isWrite ? `在這裡開始寫作草稿（自動儲存在本機，目標 ${t.minWords}–${t.maxWords} 字）...` : `在這裡整理 ${t.prepMin || 2} 分鐘口說大綱與關鍵詞，再對著計時器開口說 ${t.talkMin || 3} 分鐘...`}">${esc(saved)}</textarea>
 
       <div class="wc-bar">
         <span class="wc-pill" id="wcp">0 字</span>
@@ -123,7 +140,7 @@ function renderTask() {
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 6px">✅ DELE B2 評分自檢表</h3>
+      <h3 style="margin:0 0 6px">✅ DELE ${esc(tLv)} 評分自檢表</h3>
       <p class="stat" style="margin:0 0 8px;font-size:13.5px">寫完或說完後逐項核對，確保涵蓋考官最看重的評分點：</p>
       <div class="chk-list">${t.checklist.map(c => `<label><input type="checkbox"><span>${esc(c)}</span></label>`).join("")}</div>
 
@@ -131,7 +148,7 @@ function renderTask() {
         <summary>📖 參考範文＋神經語音示範（先自己完成再打開！）</summary>
         <div class="btns" style="margin-top:10px">
           <button type="button" class="btn sm p" id="msay">🔊 朗讀完整範文</button>
-          <button type="button" class="btn sm" id="mslow">0.76× 慢速跟讀</button>
+          <button type="button" class="btn sm" id="mslow">0.78× 慢速跟讀</button>
           <button type="button" class="btn sm" id="mstop">停止播放</button>
         </div>
         <p class="model-es" lang="es">${esc(t.modelEs)}</p>
@@ -147,7 +164,7 @@ function renderTask() {
       const inRange = words >= t.minWords && words <= t.maxWords;
       const close = words > 0 && (words < t.minWords || words > t.maxWords);
       wcp.className = "wc-pill " + (inRange ? "ok" : close ? "warn" : "");
-      wcp.textContent = `${words} 字（DELE B2 目標 ${t.minWords}–${t.maxWords} 字${inRange ? " ✓ 剛剛好！" : ""}）`;
+      wcp.textContent = `${words} 字（DELE ${tLv} 目標 ${t.minWords}–${t.maxWords} 字${inRange ? " ✓ 剛剛好！" : ""}）`;
     } else {
       wcp.className = "wc-pill";
       wcp.textContent = `筆記大綱 ${words} 字`;
@@ -185,8 +202,8 @@ function renderTask() {
   });
   $("#trst").addEventListener("click", () => { stopTimer(); secsLeft = (isWrite ? (t.mins || 25) : (t.prepMin || 2)) * 60; renderTime(); tgo.textContent = "▶ 開始計時"; });
   if (!isWrite) {
-    $("#tprep").addEventListener("click", () => { stopTimer(); secsLeft = 120; renderTime(); tgo.textContent = "▶ 開始計時"; });
-    $("#ttalk").addEventListener("click", () => { stopTimer(); secsLeft = 180; renderTime(); tgo.textContent = "▶ 開始計時"; });
+    $("#tprep").addEventListener("click", () => { stopTimer(); secsLeft = (t.prepMin || 2) * 60; renderTime(); tgo.textContent = "▶ 開始計時"; });
+    $("#ttalk").addEventListener("click", () => { stopTimer(); secsLeft = (t.talkMin || 3) * 60; renderTime(); tgo.textContent = "▶ 開始計時"; });
   }
   $("#msay").addEventListener("click", () => J.saySentence(t.modelEs));
   $("#mslow").addEventListener("click", () => J.saySentence(t.modelEs, 0.72));
@@ -196,14 +213,13 @@ function renderTask() {
     doneMap[t.id] = J.today(); J.save(DONE_K, doneMap);
     if (J.fish) {
       J.fish.track("grammar", { ok: true });
-      J.fish.finishStudy(`DELE B2 ${t.type} 完成（${t.id}：${t.title}）`);
+      J.fish.finishStudy(`DELE ${tLv} ${t.type} 完成（${t.id}：${t.title}）`);
     }
     J.toast(`✓ 已記錄完成 ${t.id}！`);
     renderTask();
   });
 }
 
-J.seg($("#part"), [["write", "✍️ 寫作工作坊（Prueba 3・6 題）"], ["speak", "🗣️ 口說獨白特訓（Prueba 4・6 題）"]], part, v => { part = v; renderTask(); });
 $("#tlist").addEventListener("click", e => { const b = e.target.closest("button[data-tid]"); if (!b) return; curId = b.dataset.tid; renderTask(); });
 renderTask();
 })();

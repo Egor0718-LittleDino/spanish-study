@@ -162,7 +162,7 @@ J.vocabMasteryStats = vocabList => {
   const list = Array.isArray(vocabList) ? vocabList : [];
   const db = J.srs ? J.srs.all() : {};
   const t = J.today();
-  const byLv = { A1: { total: 0, grad: 0, learning: 0, due: 0 }, A2: { total: 0, grad: 0, learning: 0, due: 0 }, B1: { total: 0, grad: 0, learning: 0, due: 0 }, B2: { total: 0, grad: 0, learning: 0, due: 0 } };
+  const byLv = { A1: { total: 0, grad: 0, learning: 0, due: 0 }, A2: { total: 0, grad: 0, learning: 0, due: 0 }, B1: { total: 0, grad: 0, learning: 0, due: 0 }, B2: { total: 0, grad: 0, learning: 0, due: 0 }, C1: { total: 0, grad: 0, learning: 0, due: 0 } };
   let grad = 0, learning = 0, due = 0;
   for (const w of list) {
     const lv = byLv[w.l] ? w.l : "A1";
@@ -298,7 +298,11 @@ function toSpokenSpanish(raw) {
   s = s.replace(/\s*\/\s*/g, ", ");
   s = s.replace(/\bONG\b/g, "o ene ge");
   s = s.replace(/\bCO2\b/g, "ce o dos");
+  s = s.replace(/\bDELE\s+A1\b/g, "DELE a uno");
+  s = s.replace(/\bDELE\s+A2\b/g, "DELE a dos");
+  s = s.replace(/\bDELE\s+B1\b/g, "DELE be uno");
   s = s.replace(/\bDELE\s+B2\b/g, "DELE be dos");
+  s = s.replace(/\bDELE\s+C1\b/g, "DELE ce uno");
   s = s.replace(/\bsiglo\s+XV\b/gi, "siglo quince");
   s = s.replace(/\bsiglo\s+XIX\b/gi, "siglo diecinueve");
   return s.replace(/\s+/g, " ").replace(/^[,;:\s]+|[,;:\s]+$/g, "").trim();
@@ -863,7 +867,7 @@ J.posInfo = w => {
 };
 J.wordDetail = (w, opt = {}) => `<div class="wd">
   <div class="wd-h">${J.mic(`data-say-es="${J.esc(w.e)}"`, "播放單字 " + w.e)}
-    <span class="wd-e" lang="es">${J.esc(w.e)}</span><span class="tag">${J.esc(J.posInfo(w))}</span>${w.l ? `<span class="tag lv ${J.esc(w.l)}">${J.esc(w.l)}</span>` : ""}</div>
+    <span class="wd-e" lang="es">${J.esc(w.e)}</span><span class="tag">${J.esc(J.posInfo(w))}</span>${w.l ? `<span class="tag lv ${J.esc(w.l)}">${J.esc(w.l)}</span>` : ""}${w.bk ? `<span class="tag">${J.esc(w.bk)}</span>` : ""}</div>
   <p class="wd-m">${J.esc(w.m)}</p>
   ${w.n ? `<p class="wd-n">💡 ${J.esc(w.n)}</p>` : ""}
   ${w.x ? `<div class="wd-x">${J.mic(`data-say-es="${J.esc(w.x)}" data-sent="1"`, "播放例句")}
@@ -878,7 +882,7 @@ J.bindDetail = (root, getWord) => root.addEventListener("click", e => {
 
 /* nav */
 J.nav = active => {
-  const items = [["index.html", "首頁"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
+  const items = [["index.html", "首頁"], ["books.html", "教材"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
   const el = document.createElement("header"); el.className = "top";
   el.innerHTML = `<a class="brand" href="index.html"><span class="seal" lang="es">Ñ</span><span>西語 DELE B2 學習站</span></a>
   <nav class="nav" aria-label="主選單">${items.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>

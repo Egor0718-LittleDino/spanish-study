@@ -29,7 +29,7 @@
 <body>
 <div class="wrap">
 <h1>文法練習</h1>
-<p class="lede">從 A1 到 DELE B2 的核心文法 74 條，全面納入<b>七次間隔複習（1/2/3/7/14/21/30 天）</b>與文法錯題本。先看速記，再做句型填空與配對；B2 另有易混文法辨析。</p>
+<p class="lede">從 A1 到 DELE C1 的核心文法 <b>94</b> 條（含 Edelsa DELE A1 教材要點與 NUEVO DELE C1 高階連接詞），全面納入<b>七次間隔複習（1/2/3/7/14/21/30 天）</b>與文法錯題本。先看速記，再做句型填空與配對；B2／C1 另有易混文法辨析。</p>
 
 <div class="bar"><div class="seg" id="lv" role="group" aria-label="級數"></div><label class="chk"><input type="checkbox" id="gwo"> 只練錯題</label><span class="stat" id="cnt"></span></div>
 <div class="tabs" id="mode" role="group" aria-label="練習方式"></div>
@@ -58,15 +58,16 @@ const GS = J.gsrs;
 const allCloze = Object.entries(G.cloze || {}).flatMap(([l, arr]) => arr.map(x => ({ ...x, _lv: l })));
 let lv = "A1", mode = "list", hit = null, wrongOnly = false;
 const h = location.hash.slice(1);
-if (/^[ab][12]$/i.test(h)) lv = h.toUpperCase();
+if (/^[abc][12]$/i.test(h)) lv = h.toUpperCase();
 else if (h.toLowerCase() === "due") { lv = "due"; mode = "cloze"; }
 else if (h.toLowerCase() === "old") lv = "old";
 else if (h.toLowerCase() === "wrong") { lv = "B2"; wrongOnly = true; }
-else if (/^[AB][12]-G\d+$/i.test(h)) { hit = h.toUpperCase(); lv = hit.slice(0, 2); }
+else if (/^[ABC][12]-G\d+$/i.test(h)) { hit = h.toUpperCase(); lv = hit.slice(0, 2); }
 $("#gwo").checked = wrongOnly;
 
 const srsScope = () => lv === "due" || lv === "old";
-const modes = () => [["list", "速記"], ["cloze", "句型填空"], ["match", "意思配對"], ...(lv === "B2" ? [["contrast", "易混辨析"]] : [])];
+const hasContrast = () => lv === "B2" || lv === "C1";
+const modes = () => [["list", "速記"], ["cloze", "句型填空"], ["match", "意思配對"], ...(hasContrast() ? [["contrast", "易混辨析"]] : [])];
 function cards(forQuiz) {
   let cs = lv === "due" ? GS.dueKeys().map(id => byId[id]).filter(Boolean)
     : lv === "old" ? GS.gradKeys().map(id => byId[id]).filter(Boolean)
@@ -100,9 +101,9 @@ function recordGram(g, ok) {
 function renderTop() {
   const c = GS ? GS.counts() : { due: 0, learning: 0, grad: 0, tomorrow: 0 };
   const gwN = Object.keys(J.gwrong()).length;
-  J.seg($("#lv"), [...["A1", "A2", "B1", "B2"].map(x => [x, x]), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; if (mode === "contrast" && lv !== "B2") mode = "list"; renderTop(); start(); });
+  J.seg($("#lv"), [...["A1", "A2", "B1", "B2", "C1"].map(x => [x, x]), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; if (mode === "contrast" && !hasContrast()) mode = "list"; renderTop(); start(); });
   J.seg($("#mode"), modes(), mode, v => { mode = v; start(); });
-  $("#cnt").innerHTML = `範圍 <b>${cards().length}</b> 條・填空 <b>${clozePool().length}</b> 題・錯題 <b>${gwN}</b>` + (lv === "B2" ? `・辨析 <b>${G.contrast.length}</b> 題` : "");
+  $("#cnt").innerHTML = `範圍 <b>${cards().length}</b> 條・填空 <b>${clozePool().length}</b> 題・錯題 <b>${gwN}</b>` + (hasContrast() ? `・辨析 <b>${G.contrast.length}</b> 題` : "");
 }
 $("#gwo").addEventListener("change", e => { wrongOnly = e.target.checked; renderTop(); start(); });
 
@@ -120,7 +121,7 @@ function renderList() {
   $("#gl").innerHTML = cats.map(c => `<h2 class="cat">${esc(c)}</h2><div class="gl">` + (srsScope() ? cs : cs.filter(g => g.c === c)).map(g => {
     const wc = wb[g.id]?.c;
     return `
-    <article class="card g ${g.id === hit ? "hit" : ""}" id="${g.id}"><div class="hd"><span class="id">${g.id}</span><span class="btns">${wc ? `<span class="tag bad">錯 ${wc}</span>` : ""}${gsrsTag(g.id)}${g.w ? `<span class="tag">第 ${esc(g.w)} 週</span>` : ""}${g.src === "補充" ? `<span class="tag">補充</span>` : ""}</span></div>
+    <article class="card g ${g.id === hit ? "hit" : ""}" id="${g.id}"><div class="hd"><span class="id">${g.id}</span><span class="btns">${wc ? `<span class="tag bad">錯 ${wc}</span>` : ""}${gsrsTag(g.id)}${g.w ? `<span class="tag">第 ${esc(g.w)} 週</span>` : ""}${g.src ? `<span class="tag">${esc(g.src)}</span>` : ""}</span></div>
     <div class="pat" lang="es">${esc(g.p)}</div><div class="mean">${esc(g.m)}</div><div class="con">結構：<span>${esc(g.k)}</span></div>
     <button type="button" class="ex" data-say="${esc(g.es)}"><span lang="es"><span class="mic sm" aria-hidden="true">${J.icon.mic}</span> ${esc(g.es)}</span><small>${esc(g.zh)}</small></button>${GS && GS.isGrad(g.id) ? `<button type="button" class="btn sm" data-grestart="${esc(g.id)}">重新複習</button>` : ""}</article>`;
   }).join("") + `</div>`).join("");

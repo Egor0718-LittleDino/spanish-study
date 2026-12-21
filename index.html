@@ -176,7 +176,7 @@ function renderAll() {
     const bg = i === 7 ? "var(--ok)" : n > 0 ? "var(--ai)" : "var(--line)";
     return `<div class="fcol ${i === 7 ? "grad" : ""}"><span class="fn">${n}</span><span class="fbar" style="height:${h}px;background:${bg}"></span><span class="fl">${stages[i]}</span></div>`;
   }).join("");
-  $("#mast-cefr").innerHTML = ["A1", "A2", "B1", "B2"].map(l => {
+  $("#mast-cefr").innerHTML = ["A1", "A2", "B1", "B2", "C1"].map(l => {
     const c = ms.byLv[l];
     const gPct = c.total ? (c.grad / c.total * 100) : 0;
     const lPct = c.total ? (c.learning / c.total * 100) : 0;
@@ -187,20 +187,22 @@ function renderAll() {
   const nd = Object.keys(done).length;
   const noteCnt = J.notes ? J.notes().length : 0;
   $("#tiles").innerHTML = [
+    tile("books.html", "DELE 分級教材", "A1 / B2 / C1 三冊", "完整收錄 Edelsa DELE A1、DELE B2 新版與 NUEVO DELE C1 共 19 單元，附區域對照與雙口音語音範例", [(M.books || 3) + " 本書", (M.book_units || 19) + " 單元"]),
     tile("vocab.html#due", "今日複習", "單字 SRS", sc.due ? `今天有 <b>${sc.due}</b> 個單字到期（預設進入「例句填空」高強度主動回想）` : `今天沒有到期的單字${sc.tomorrow ? `，明天 ${sc.tomorrow} 個` : ""}。第一次答對會自動排進來`, [`複習中 ${sc.learning}`, "1・2・3・7・14・21・30 天"]),
     tile("vocab.html#old", "溫故知新", "已完成 7 次", "完成 7 次複習的字放在這裡，不再主動跳出，想回顧或重排再點進來", [`單字 ${sc.grad}`, `文法 ${gsc.grad}`]),
     tile("vocab.html#verbs", "動詞活用大全", "6 人稱・8 時態", `精準分類全站 ${verbCount} 個動詞，含完整 6 人稱變位表、選擇題與重音手打拼字特訓`, ["6 人稱表", "選擇＋手打"]),
     tile("vocab.html#topics", "DELE 專題單字本", "4 大高分專題", "論述連接詞、動詞介系詞固定搭配、高頻慣用語（Modismos）與正式書信／評論文萬用句型", [(M.topics || 121) + " 筆", "4 大專題"]),
     tile("vocab.html#notes", "我的筆記", "自訂生字・雲端同步", "讀 Todaii 或上課遇到的生字隨時手動新增，自動納入連連看、例句填空、七次 SRS 與魚堡同步", [noteCnt + " 字", "個人專屬"]),
     tile("practice.html", "實戰聽力與排序", "西／拉美雙口音", "90 句核心語序 LCS 排序特訓、0–100 萬數字年份與時間聽力、雙口音句子聽寫（Dictado）", ["90 句排序", "數字＋聽寫"]),
-    tile("dele.html", "DELE B2 工作坊", "Prueba 3 & 4", "12 題正式書信／評論文與口說提案獨白，內建考場倒數計時器、150–180 字數統計與語音範文", ["寫作 6 題", "口說 6 題"]),
-    tile("vocab.html#a1", "A1 單字", "第 1–4 週", "入門：打招呼、數字、家人、食物、城市與日常動作，附例句與神經語音", [M.vocab.A1 + " 字", "7 種模式"]),
+    tile("dele.html", "DELE 分級工作坊", "A1 / B2 / C1 實戰", "30 題官方教材寫作與口說真題（A1 6 題＋B2 16 題＋C1 8 題），內建計時器、字數檢核與語音範文", ["A1・B2・C1", (M.dele_tasks || 30) + " 題"]),
+    tile("vocab.html#a1", "A1 單字", "第 1–4 週・DELE A1", "入門：打招呼、家庭外貌、食物餐廳、住宅、城市與旅遊（含 Edelsa A1 教材詞彙與區域對照）", [M.vocab.A1 + " 字", "7 種模式"]),
     tile("vocab.html#a2", "A2 單字", "第 5–8 週", "初級：過去經驗、購物點餐、旅行、工作與學校，附例句填空與語音", [M.vocab.A2 + " 字", "7 種模式"]),
     tile("vocab.html#b1", "B1 單字", "第 9–16 週", "中級：日常生活、工作、旅遊、意見表達與情緒，全面納入七次複習", [M.vocab.B1 + " 字", "7 種模式"]),
-    tile("vocab.html#b2", "B2 單字", "第 17–24 週", "中高級：環境、社會、科學、論述用語與慣用語，高頻考點全附例句", [M.vocab.B2 + " 字", "7 種模式"]),
-    tile(gsc.due ? "grammar.html#due" : "grammar.html", "文法", "A1–B2・七次 SRS", gsc.due ? `今天有 <b>${gsc.due}</b> 條文法到期！速記、句型填空、意思配對與易混辨析` : "速記、句型填空、意思配對，B2 另有易混辨析（時態、ser/estar、por/para、虛擬式），全面納入七次複習", [gramTotal + " 條", `複習中 ${gsc.learning}`, `畢業 ${gsc.grad}`]),
+    tile("vocab.html#b2", "B2 單字", "第 17–24 週・DELE B2", "中高級：醫療、職場經濟、科研科技、媒體政治與環保（含 Edelsa B2 慣用語與高頻搭配）", [M.vocab.B2 + " 字", "7 種模式"]),
+    tile("vocab.html#c1", "C1 單字", "第 25–31 週・DELE C1", "高階精熟：NUEVO DELE C1 四回模擬考核心詞、高階動詞與總詞彙表，全附 C1 例句與語音", [(M.vocab.C1 || 0) + " 字", "7 種模式"]),
+    tile(gsc.due ? "grammar.html#due" : "grammar.html", "文法", "A1–C1・七次 SRS", gsc.due ? `今天有 <b>${gsc.due}</b> 條文法到期！速記、句型填空、意思配對與易混辨析` : "涵蓋 A1 基礎至 DELE C1 高階連接詞與關係結構，B2／C1 另有易混辨析，全面納入七次複習", [gramTotal + " 條", `複習中 ${gsc.learning}`, `畢業 ${gsc.grad}`]),
     tile("news.html", "每日新聞", "語音報導・盲聽", latest.length ? latest.map(a => `<span lang="es">${esc(a.t)}</span>`).join("<br>") : "內建 B1/B2 精選語音報導與 Todaii 西語新聞打卡", ["最新 " + (M.news_latest || "Todaii"), (M.news_words || 0) + " 字"]),
-    tile("plan.html", "讀書計畫", "31 週", "每週單字主題、文法、多鄰國與 Todaii 任務，第 25 週起 DELE 模擬，連結魚堡跨裝置同步", [`已完成 ${nd}/${M.weeks} 週`], nd / M.weeks * 100)
+    tile("plan.html", "讀書計畫", "31 週", "每週單字主題、文法、多鄰國與 Todaii 任務，第 25 週起 DELE 模擬與 C1 衝刺，連結魚堡同步", [`已完成 ${nd}/${M.weeks} 週`], nd / M.weeks * 100)
   ].join("");
 }
 window.addEventListener("es-cloud-sync", renderAll);

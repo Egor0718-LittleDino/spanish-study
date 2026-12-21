@@ -30,7 +30,11 @@ export function toSpokenSpanish(raw) {
   s = s.replace(/\s*\/\s*/g, ', ');
   s = s.replace(/\bONG\b/g, 'o ene ge');
   s = s.replace(/\bCO2\b/g, 'ce o dos');
+  s = s.replace(/\bDELE\s+A1\b/g, 'DELE a uno');
+  s = s.replace(/\bDELE\s+A2\b/g, 'DELE a dos');
+  s = s.replace(/\bDELE\s+B1\b/g, 'DELE be uno');
   s = s.replace(/\bDELE\s+B2\b/g, 'DELE be dos');
+  s = s.replace(/\bDELE\s+C1\b/g, 'DELE ce uno');
   s = s.replace(/\bsiglo\s+XV\b/gi, 'siglo quince');
   s = s.replace(/\bsiglo\s+XIX\b/gi, 'siglo diecinueve');
   s = s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim();
@@ -62,10 +66,12 @@ const AUDIO_DIRS = [
   'vocab/a2',
   'vocab/b1',
   'vocab/b2',
+  'vocab/c1',
   'examples/a1',
   'examples/a2',
   'examples/b1',
   'examples/b2',
+  'examples/c1',
   'topics',
   'grammar',
   'numbers',
@@ -73,10 +79,12 @@ const AUDIO_DIRS = [
   'dele',
   'news',
   'verbs',
+  'books',
   'system',
   'latam/numbers',
   'latam/practice',
   'latam/news',
+  'latam/books',
   'latam/vocab'
 ];
 const DIR_INDEX = new Map(AUDIO_DIRS.map((d, i) => [d, i]));
@@ -87,6 +95,8 @@ const grammar = JSON.parse(fs.readFileSync(path.join(dataDir, 'grammar.json'), '
 const practice = JSON.parse(fs.readFileSync(path.join(dataDir, 'practice.json'), 'utf8'));
 const dele = JSON.parse(fs.readFileSync(path.join(dataDir, 'dele.json'), 'utf8'));
 const news = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf8'));
+const booksPath = path.join(dataDir, 'books.json');
+const books = fs.existsSync(booksPath) ? JSON.parse(fs.readFileSync(booksPath, 'utf8')) : [];
 
 // Load verbs.js to extract core conjugated forms (pres1, pret1, subj1) for all 188 verbs
 const vCtx = { window: {} };
@@ -143,6 +153,13 @@ for (const a of news) {
   if (a.rp) addClip(esMap, VOICE_ES, a.rp, 'news', '-3%');
   for (const w of (a.v || [])) addClip(esMap, VOICE_ES, w.e, 'news', '-8%');
 }
+for (const b of books) {
+  for (const u of (b.units || [])) {
+    for (const s of (u.samples || [])) {
+      if (s.es) addClip(esMap, VOICE_ES, s.es, 'books', '-4%');
+    }
+  }
+}
 for (const w of vocab.filter(x => x.r === 'v.')) {
   const conj = V.conjugate(w);
   if (!conj) continue;
@@ -157,6 +174,13 @@ for (const nb of practice.numBlocks) addClip(mxMap, VOICE_MX, nb, 'latam/numbers
 for (const s of practice.sentences) addClip(mxMap, VOICE_MX, s.es, 'latam/practice', '-4%');
 for (const a of news) {
   if (a.rp) addClip(mxMap, VOICE_MX, a.rp, 'latam/news', '-3%');
+}
+for (const b of books) {
+  for (const u of (b.units || [])) {
+    for (const s of (u.samples || [])) {
+      if (s.es) addClip(mxMap, VOICE_MX, s.es, 'latam/books', '-4%');
+    }
+  }
 }
 addClip(mxMap, VOICE_MX, 'Hola, ¿qué tal? Me alegro mucho de verte.', 'latam/vocab', '-4%');
 // Top 100 high-frequency B1/B2 listening words in LatAm accent
