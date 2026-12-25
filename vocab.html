@@ -394,7 +394,18 @@ $("#mnew").addEventListener("click", newMatch);
 
 /* ----- single choice ----- */
 let Q = null, cur = null;
-const fbWord = (w, ok) => `${wordMic(w)} <span class="w" lang="es">${esc(w.e)}</span><span class="r">${esc(J.posInfo(w))}</span><p>${esc(w.m)}</p>${w.n ? `<p class="xp"><b>用法</b> ${esc(w.n)}</p>` : ""}${w.x ? `<div class="eg"><div class="el">${exMic(w)}<span class="ej" lang="es">${esc(w.x)}</span><button type="button" class="btn sm" data-slow-ex="${esc(w.x)}">慢速</button></div><p>${esc(w.xz || "")}</p></div>` : ""}${verbBlock(w, false)}${ok ? "" : `<p class="stat">已加入錯字本</p>`}`;
+const fbWord = (w, ok) => `${wordMic(w)} <span class="w" lang="es">${esc(w.e)}</span><span class="r">${esc(J.posInfo(w))}</span>${w.l ? ` <span class="tag lv ${esc(w.l)}">${esc(w.l)}</span>` : ""}${w.bk ? ` <span class="tag">${esc(w.bk)}</span>` : ""}<p>${esc(w.m)}</p>${w.n ? `<p class="xp"><b>用法</b> ${esc(w.n)}</p>` : ""}${w.x ? `<div class="eg"><div class="el">${exMic(w)}<span class="ej" lang="es">${esc(w.x)}</span><button type="button" class="btn sm" data-slow-ex="${esc(w.x)}">0.78× 慢速</button></div><p>${esc(w.xz || "")}</p></div>` : ""}${verbBlock(w, false)}${ok ? "" : `<p class="stat">已加入錯字本・點上方任一錯誤選項可細看它的中文意思、用法與例句</p>`}`;
+const optWordDetail = (o, isAns, isChosen) => {
+  const badge = isAns ? `<span class="tag old">✓ 本題正確答案</span>`
+    : isChosen ? `<span class="tag bad">✗ 你選的錯誤選項</span>`
+    : `<span class="tag">○ 干擾選項（錯誤詞詳解）</span>`;
+  return `<div class="opt-detail-hd"><div class="btns" style="align-items:center">${badge}${o.l ? `<span class="tag lv ${esc(o.l)}">${esc(o.l)}</span>` : ""}${o.bk ? `<span class="tag">${esc(o.bk)}</span>` : ""}</div><button type="button" class="btn sm" data-close-detail>收起 ✕</button></div>
+    <div>${wordMic(o)} <span class="w" lang="es">${esc(o.e)}</span><span class="r">${esc(J.posInfo(o))}</span></div>
+    <p><b>完整中文釋義：</b>${esc(o.m)}</p>
+    ${o.n ? `<p class="xp"><b>用法</b>${esc(o.n)}</p>` : ""}
+    ${o.x ? `<div class="eg"><div class="el">${exMic(o)}<span class="ej" lang="es">${esc(o.x)}</span><button type="button" class="btn sm" data-slow-ex="${esc(o.x)}">0.78× 慢速</button></div><p>${esc(o.xz || "")}</p></div>` : ""}
+    ${verbBlock(o, false)}`;
+};
 function newQ() {
   const box = $("#qbox");
   const flt = mode === "cloze" ? w => !!blankExample(w) : null;
@@ -407,34 +418,62 @@ function newQ() {
   if (mode === "read") {
     const s = J.short(w.m), ds = distract(w, 3, "m", x => J.short(x.m) !== s), opts = shuffle([w, ...ds]);
     Q = J.mcq({ box, promptHTML: `<div class="ask">這個字是什麼意思？</div><div class="big" lang="es">${esc(w.e)}</div><div class="sub">${esc(J.posInfo(w))}</div>`,
-      options: opts.map(o => esc(J.short(o.m))), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
+      options: opts.map(o => esc(J.short(o.m))), answer: opts.indexOf(w),
+      optionSub: opts.map(o => `${o.e}（${o.r}）`),
+      optionDetail: (idx, isAns, isChosen) => optWordDetail(opts[idx], isAns, isChosen),
+      onInspect: idx => J.sayWord(opts[idx]),
+      feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
     J.sayWord(w);
   } else if (mode === "zh") {
     const s = J.short(w.m), ds = distract(w, 3, "e", x => J.short(x.m) !== s), opts = shuffle([w, ...ds]);
     Q = J.mcq({ box, jp: true, promptHTML: `<div class="ask">哪個西文是這個意思？</div><div class="mid">${esc(s)}</div>`,
-      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w),
+      optionSub: opts.map(o => J.short(o.m)),
+      optionDetail: (idx, isAns, isChosen) => optWordDetail(opts[idx], isAns, isChosen),
+      onInspect: idx => J.sayWord(opts[idx]),
+      feedback: ok => fbWord(w, ok), onAnswer: ok => { record(w, ok); J.sayWord(w); } });
   } else if (mode === "cloze") {
     const blanked = blankExample(w);
     let ds = distract(w, 3, "e", o => o.r === w.r && J.short(o.m) !== J.short(w.m));
     while (ds.length < 3) { const more = distract(w, 3 - ds.length, "e", o => !ds.includes(o) && J.short(o.m) !== J.short(w.m)); if (!more.length) break; ds.push(...more); }
     const opts = shuffle([w, ...ds]);
     Q = J.mcq({ box, jp: true, long: true,
-      promptHTML: `<div class="ask">讀語境，選出最適合填入空格的單字（${esc(J.posInfo(w))}）</div><div class="sent" lang="es">${blanked}</div><div class="sub">${esc(w.xz || "")}</div>`,
-      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok),
-      onAnswer: ok => { record(w, ok); J.saySentence(w.x); } });
+      promptHTML: `<div class="ask">讀語境，選出最適合填入空格的單字（${esc(J.posInfo(w))}）</div><div class="sent" id="cloze-sent" lang="es">${blanked}</div><div class="sub">${esc(w.xz || "")}</div><div class="replay-bar" id="cloze-replay" hidden><button type="button" class="btn sm p" id="cl-say">🔊 重聽完整例句</button><button type="button" class="btn sm" id="cl-slow">0.78× 慢速重聽</button><button type="button" class="btn sm" id="cl-word">🔊 聽單字（${esc(w.e)}）</button></div>`,
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w),
+      optionSub: opts.map(o => J.short(o.m)),
+      optionDetail: (idx, isAns, isChosen) => optWordDetail(opts[idx], isAns, isChosen),
+      onInspect: idx => J.sayWord(opts[idx]),
+      feedback: ok => fbWord(w, ok),
+      onAnswer: ok => {
+        const sentEl = $("#cloze-sent", box);
+        if (sentEl) sentEl.innerHTML = esc(w.x);
+        const rp = $("#cloze-replay", box);
+        if (rp) {
+          rp.hidden = false;
+          $("#cl-say", rp).onclick = () => J.saySentence(w.x);
+          $("#cl-slow", rp).onclick = () => J.saySentence(w.x, 0.72);
+          $("#cl-word", rp).onclick = () => J.sayWord(w);
+        }
+        record(w, ok);
+        J.saySentence(w.x);
+      } });
   } else {
     const ds = distract(w, 3, "e", x => J.norm(x.e) !== J.norm(w.e)), opts = shuffle([w, ...ds]);
     Q = J.mcq({ box, jp: true, promptHTML: `<div class="listen"><div class="ask">聽發音，選出聽到的單字</div><button type="button" class="play" id="pl" aria-label="播放發音（點兩下慢速）">${J.icon.mic}</button>
       <div class="btns"><button type="button" class="btn sm" id="slow">慢速再聽</button></div></div>`,
-      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w), feedback: ok => fbWord(w, ok), onAnswer: ok => record(w, ok) });
+      options: opts.map(o => esc(o.e)), answer: opts.indexOf(w),
+      optionSub: opts.map(o => J.short(o.m)),
+      optionDetail: (idx, isAns, isChosen) => optWordDetail(opts[idx], isAns, isChosen),
+      onInspect: idx => J.sayWord(opts[idx]),
+      feedback: ok => fbWord(w, ok), onAnswer: ok => record(w, ok) });
     $("#pl").onclick = e => J.sayWord(w, J.tapRate(e.currentTarget)); $("#slow").onclick = () => J.sayWord(w, 0.65);
     J.sayWord(w);
   }
   const notes = {
-    read: "看西文選中文，出題時會念出單字；答完會看到完整釋義、例句與動詞變位。",
-    zh: "題目只顯示前一兩個常用義；答完會看到完整釋義與詞性。",
-    cloze: "語境主動回想：從真實西語例句選出正確單字（名詞/形容詞/動詞皆支援），優先挑選同詞性干擾項；答完自動朗讀完整例句！",
-    listen: "自動選用裝置最自然的西語語音（Edge Natural / Google / Apple 優先），可在下方切換聲音並試聽。"
+    read: "看西文選中文，出題時會念出單字；答完會顯示各選項對應西文，點任一選項可看詳細釋義與發音。",
+    zh: "題目只顯示前一兩個常用義；答完每個選項都會顯示中文意思，點任一錯誤選項可展開詳解與例句。",
+    cloze: "語境主動回想：答完後會自動朗讀完整例句並顯示「重聽完整例句／慢速重聽」按鈕；四個選項皆會顯示中文意思，點擊任一錯誤選項即可聽發音並展開詳細釋義與例句！",
+    listen: "自動選用上方選定的西語語音；答完每個選項都會顯示中文意思，點擊可查看詳解並試聽發音。"
   };
   $("#qnote").textContent = notes[mode];
 }

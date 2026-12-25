@@ -144,6 +144,24 @@ $("#q").addEventListener("input", renderList);
 let Q = null, queue = [], right = 0, total = 0;
 const stat = () => $("#qst").innerHTML = total ? `答對 <b>${right}/${total}</b>` : "按 1–4 作答，Enter 下一題";
 const refHTML = id => { const g = byId[id]; return g ? `<p class="ref">${id}　<b lang="es">${esc(g.p)}</b>　${esc(g.m)}</p>` : ""; };
+const gramOptDetail = (optObj, isAns, isChosen, curFull) => {
+  const g = optObj.g ? byId[optObj.g] : null;
+  const badge = isAns ? `<span class="tag old">✓ 本題正確用法</span>`
+    : isChosen ? `<span class="tag bad">✗ 你選的錯誤選項</span>`
+    : `<span class="tag">○ 干擾選項文法詳解</span>`;
+  const exSent = optObj.full || (g && g.es) || curFull;
+  const exZh = optObj.hint || (g && g.zh) || "";
+  return `<div class="opt-detail-hd"><div class="btns" style="align-items:center">${badge}${g ? `<span class="tag lv ${esc(g.l)}">${esc(g.l)}・${esc(g.id)}</span>` : ""}</div><button type="button" class="btn sm" data-close-detail>收起 ✕</button></div>
+    <div>${J.mic(`data-say-es="${esc(optObj.a)}"`, "念出 " + optObj.a)} <span class="w" lang="es">${esc(optObj.a)}</span>${g ? `<span class="r">${esc(g.p)}</span>` : ""}</div>
+    ${g ? `<p><b>中文文法意義：</b>${esc(g.m)}</p><p class="xp"><b>結構</b>${esc(g.k)}</p>` : `<p>${esc(optObj.sub || "此選項不符本題語境或時態。")}</p>`}
+    ${exSent ? `<div class="eg"><div class="el">${J.mic(`data-say-es="${esc(exSent)}" data-sent="1"`, "播放例句")}<span class="ej" lang="es">${esc(exSent)}</span><button type="button" class="btn sm" data-gslow="${esc(exSent)}">0.78× 慢速</button></div>${exZh ? `<p>${esc(exZh)}</p>` : ""}</div>` : ""}`;
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-gslow]");
+  if (!b) return;
+  e.stopPropagation();
+  J.saySentence(b.dataset.gslow, 0.72);
+});
 function newQ() {
   const box = $("#qbox");
   if (mode === "cloze") {
@@ -158,21 +176,70 @@ function newQ() {
     if (!queue.length) queue = lv === "due" ? all.slice() : shuffle(all);
     const it = queue.shift();
     const lvPack = it._lv || (byId[it.g] && byId[it.g].l) || "B2";
-    const poolAns = (G.cloze[lvPack] || allCloze).map(x => x.a);
-    const others = [...new Set(poolAns)].filter(a => a !== it.a), opts = shuffle([it.a, ...shuffle(others).slice(0, 3)]);
-    const sent = esc(it.q).replace(/（[\s　]*）/, `<span class="blank">？</span>`), full = it.q.replace(/（[\s　]*）/, it.a);
-    Q = J.mcq({ box, jp: true, long: true, promptHTML: `<div class="ask">選出填入空格的句型</div><div class="sent" lang="es">${sent}</div><div class="sub">${esc(it.hint)}</div>`,
-      options: opts.map(esc), answer: opts.indexOf(it.a),
-      feedback: ok => `<p lang="es" class="es">${esc(full)}</p>${refHTML(it.g)}${ok ? "" : `<p class="stat">已加入文法錯題本</p>`}`,
-      onAnswer: ok => { total++; if (ok) right++; stat(); J.saySentence(full); recordGram(byId[it.g], ok); } });
-    $("#qnote").textContent = "答對自動納入七次間隔複習；答錯自動收進文法錯題本，答完會朗讀完整例句。";
+    const poolItems = (G.cloze[lvPack] || allCloze);
+    const seenAns = new Set([it.a]);
+    const distractorObjs = [];
+    for (const cand of shuffle(poolItems)) {
+      if (distractorObjs.length >= 3) break;
+      if (seenAns.has(cand.a)) continue;
+      seenAns.add(cand.a);
+      const cg = byId[cand.g];
+      distractorObjs.push({ a: cand.a, g: cand.g, full: cand.q.replace(/（[\s　]*）/, cand.a), hint: cand.hint, sub: cg ? `${cg.p}（${J.short(cg.m)}）` : cand.hint });
+    }
+    const curG = byId[it.g];
+    const full = it.q.replace(/（[\s　]*）/, it.a);
+    const ansObj = { a: it.a, g: it.g, full, hint: it.hint, sub: curG ? `${curG.p}（${J.short(curG.m)}）` : it.hint };
+    const optObjs = shuffle([ansObj, ...distractorObjs]);
+    const sent = esc(it.q).replace(/（[\s　]*）/, `<span class="blank">？</span>`);
+    const filledSent = esc(it.q).replace(/（[\s　]*）/, `<span class="blank filled">${esc(it.a)}</span>`);
+    Q = J.mcq({ box, jp: true, long: true,
+      promptHTML: `<div class="ask">選出填入空格的句型</div><div class="sent" id="gcl-sent" lang="es">${sent}</div><div class="sub">${esc(it.hint)}</div><div class="replay-bar" id="gcl-replay" hidden><button type="button" class="btn sm p" id="gcl-say">🔊 重聽完整例句</button><button type="button" class="btn sm" id="gcl-slow">0.78× 慢速重聽</button></div>`,
+      options: optObjs.map(o => esc(o.a)), answer: optObjs.indexOf(ansObj),
+      optionSub: optObjs.map(o => o.sub),
+      optionDetail: (idx, isAns, isChosen) => gramOptDetail(optObjs[idx], isAns, isChosen, full),
+      onInspect: idx => J.saySentence(optObjs[idx].full || full),
+      feedback: ok => `<div class="btns" style="align-items:center;margin-bottom:4px">${J.mic(`data-say-es="${esc(full)}" data-sent="1"`, "重聽完整例句")}<span lang="es" class="es" style="font-size:17px;font-weight:600">${esc(full)}</span><button type="button" class="btn sm" data-gslow="${esc(full)}">0.78× 慢速</button></div>${refHTML(it.g)}${ok ? "" : `<p class="stat">已加入文法錯題本・點上方任一錯誤選項可看該用法的詳細中文意義與例句</p>`}`,
+      onAnswer: ok => {
+        const sEl = $("#gcl-sent", box); if (sEl) sEl.innerHTML = filledSent;
+        const rp = $("#gcl-replay", box);
+        if (rp) {
+          rp.hidden = false;
+          $("#gcl-say", rp).onclick = () => J.saySentence(full);
+          $("#gcl-slow", rp).onclick = () => J.saySentence(full, 0.72);
+        }
+        total++; if (ok) right++; stat(); J.saySentence(full); recordGram(byId[it.g], ok);
+      } });
+    $("#qnote").textContent = "答完會顯示「重聽完整例句／慢速重聽」按鈕與各選項中文文法提示，點擊任一錯誤選項可展開完整用法與語音例句！";
   } else {
     if (!queue.length) queue = shuffle(G.contrast); const it = queue.shift();
     const sent = esc(it.q).replace(/（[\s　]*）/, `<span class="blank">？</span>`), full = it.q.replace(/（[\s　]*）/, it.o[it.a]);
-    Q = J.mcq({ box, jp: true, long: true, promptHTML: `<div class="ask">選出最適當的一個</div><div class="sent" lang="es">${sent}</div>`,
-      options: it.o.map(esc), answer: it.a, feedback: ok => `<p lang="es" class="es">${esc(full)}</p><p>${esc(it.x)}</p>`,
-      onAnswer: ok => { total++; if (ok) right++; stat(); J.saySentence(full); J.fish && J.fish.track("grammar", { ok }); } });
-    $("#qnote").textContent = "DELE 最常混淆的 20 題：indefinido／imperfecto、ser／estar、por／para、直陳式／虛擬式、si 條件句⋯⋯";
+    const filledSent = esc(it.q).replace(/（[\s　]*）/, `<span class="blank filled">${esc(it.o[it.a])}</span>`);
+    const optObjs = it.o.map((txt, idx) => ({
+      a: txt,
+      full: idx === it.a ? full : "",
+      sub: idx === it.a ? "正確選項（符合本句語境）" : "誤用選項（點擊看辨析解析）"
+    }));
+    Q = J.mcq({ box, jp: true, long: true,
+      promptHTML: `<div class="ask">選出最適當的一個</div><div class="sent" id="gcl-sent" lang="es">${sent}</div><div class="replay-bar" id="gcl-replay" hidden><button type="button" class="btn sm p" id="gcl-say">🔊 重聽完整例句</button><button type="button" class="btn sm" id="gcl-slow">0.78× 慢速重聽</button></div>`,
+      options: it.o.map(esc), answer: it.a,
+      optionSub: optObjs.map(o => o.sub),
+      optionDetail: (idx, isAns, isChosen) => `<div class="opt-detail-hd"><div class="btns" style="align-items:center"><span class="tag ${isAns ? "old" : isChosen ? "bad" : ""}">${isAns ? "✓ 正確答案" : isChosen ? "✗ 你選的錯誤選項" : "○ 干擾選項"}</span></div><button type="button" class="btn sm" data-close-detail>收起 ✕</button></div>
+        <div><span class="w" lang="es">${esc(it.o[idx])}</span>${isAns ? "" : ` → 本句應改用 <b lang="es" style="color:var(--ok)">${esc(it.o[it.a])}</b>`}</div>
+        <p class="xp"><b>辨析重點</b>${esc(it.x)}</p>
+        <div class="eg"><div class="el">${J.mic(`data-say-es="${esc(full)}" data-sent="1"`, "播放正確例句")}<span class="ej" lang="es">${esc(full)}</span><button type="button" class="btn sm" data-gslow="${esc(full)}">0.78× 慢速</button></div></div>`,
+      onInspect: () => J.saySentence(full),
+      feedback: ok => `<div class="btns" style="align-items:center;margin-bottom:4px">${J.mic(`data-say-es="${esc(full)}" data-sent="1"`, "重聽完整例句")}<span lang="es" class="es" style="font-size:17px;font-weight:600">${esc(full)}</span><button type="button" class="btn sm" data-gslow="${esc(full)}">0.78× 慢速</button></div><p>${esc(it.x)}</p>`,
+      onAnswer: ok => {
+        const sEl = $("#gcl-sent", box); if (sEl) sEl.innerHTML = filledSent;
+        const rp = $("#gcl-replay", box);
+        if (rp) {
+          rp.hidden = false;
+          $("#gcl-say", rp).onclick = () => J.saySentence(full);
+          $("#gcl-slow", rp).onclick = () => J.saySentence(full, 0.72);
+        }
+        total++; if (ok) right++; stat(); J.saySentence(full); J.fish && J.fish.track("grammar", { ok });
+      } });
+    $("#qnote").textContent = "DELE B2／C1 最常混淆的 26 題易混辨析：答完後可隨時重聽完整例句，並點擊任一選項查看詳細辨析說明。";
   }
 }
 $("#qnext").addEventListener("click", newQ);

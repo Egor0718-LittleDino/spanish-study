@@ -259,6 +259,82 @@ J.setAccent = a => {
 };
 
 let voiceOn = J.load("es.voice", true), esVoice = null, esVoices = [];
+const clampVol = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, Math.round(n * 100) / 100)) : 0.85; };
+let voiceVol = clampVol(J.load("es.vol", 0.85));
+let prevVoiceVol = voiceVol > 0.05 ? voiceVol : 0.85;
+const effVol = () => (voiceOn ? voiceVol : 0);
+const boundAudios = new Set();
+const voiceBtnSyncers = [];
+const VOL_SVG_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+const VOL_SVG_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+function syncAudioOutputs() {
+  const v = effVol();
+  if (masterGain && audioCtx) {
+    try { masterGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.012); } catch (e) { masterGain.gain.value = v; }
+  }
+  boundAudios.forEach(a => { try { a.volume = v; a.muted = v <= 0.001; } catch (e) {} });
+}
+function syncVolUI() {
+  const pct = Math.round(effVol() * 100);
+  const muted = !voiceOn || voiceVol <= 0.001;
+  J.$$(".vol-ctl").forEach(box => {
+    box.classList.toggle("muted", muted);
+    const mb = box.querySelector(".vol-mute");
+    if (mb) {
+      mb.innerHTML = muted ? VOL_SVG_OFF : VOL_SVG_ON;
+      mb.setAttribute("aria-pressed", String(!muted));
+      mb.title = muted ? "點擊取消靜音" : "點擊靜音";
+    }
+    const rg = box.querySelector(".vol-range");
+    if (rg && Number(rg.value) !== pct) rg.value = String(pct);
+    const lb = box.querySelector(".vol-pct");
+    if (lb) lb.textContent = pct + "%";
+  });
+  voiceBtnSyncers.forEach(fn => { try { fn(); } catch (e) {} });
+}
+J.bindAudio = a => { if (a) { boundAudios.add(a); try { a.volume = effVol(); a.muted = effVol() <= 0.001; } catch (e) {} } return a; };
+J.getVolume = () => effVol();
+J.setVolume = v => {
+  voiceVol = clampVol(v);
+  if (voiceVol > 0.02) { prevVoiceVol = voiceVol; if (!voiceOn) { voiceOn = true; J.save("es.voice", true); } }
+  J.save("es.vol", voiceVol);
+  if (voiceVol <= 0.001 && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  syncAudioOutputs();
+  syncVolUI();
+  return effVol();
+};
+J.toggleVoice = () => {
+  if (voiceOn && voiceVol > 0.001) {
+    prevVoiceVol = voiceVol;
+    voiceOn = false;
+    J.save("es.voice", false);
+    ++playSeq; stopAudio();
+  } else {
+    voiceOn = true;
+    if (voiceVol <= 0.001) { voiceVol = prevVoiceVol || 0.85; J.save("es.vol", voiceVol); }
+    J.save("es.voice", true);
+  }
+  syncAudioOutputs();
+  syncVolUI();
+  return voiceOn;
+};
+J.volControlHTML = () => {
+  const pct = Math.round(effVol() * 100);
+  const muted = !voiceOn || voiceVol <= 0.001;
+  return `<div class="vol-ctl${muted ? " muted" : ""}" role="group" aria-label="音量大小調節"><button type="button" class="vol-mute" data-vol-mute aria-label="語音靜音開關" aria-pressed="${!muted}" title="${muted ? "點擊取消靜音" : "點擊靜音"}">${muted ? VOL_SVG_OFF : VOL_SVG_ON}</button><button type="button" class="vol-step" data-vstep="-10" aria-label="降低音量">−</button><input type="range" class="vol-range" min="0" max="100" step="1" value="${pct}" aria-label="音量大小"><button type="button" class="vol-step" data-vstep="10" aria-label="提高音量">＋</button><span class="vol-pct" aria-live="polite">${pct}%</span></div>`;
+};
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-vol-mute]")) { J.toggleVoice(); return; }
+  const sb = e.target.closest("[data-vstep]");
+  if (sb) {
+    const base = voiceOn ? Math.round(voiceVol * 100) : 0;
+    J.setVolume((base + Number(sb.dataset.vstep || 0)) / 100);
+  }
+});
+document.addEventListener("input", e => {
+  const rg = e.target.closest(".vol-range");
+  if (rg) J.setVolume(Number(rg.value) / 100);
+});
 const voiceScore = v => {
   const n = v.name || "", l = (v.lang || "").replace("_", "-");
   let s = /^es-ES/i.test(l) ? 30 : /^es-(MX|US|419|AR|CO)/i.test(l) ? 22 : /^es/i.test(l) ? 15 : -999;
@@ -388,12 +464,20 @@ async function idbPut(key, val) {
 /* Web Audio API 零爆音零卡頓播放核心（正常倍速直解 AudioBuffer ＋ 慢速採保留音高 HTML5 Audio） */
 const player = new Audio();
 player.preload = "auto";
-let audioCtx = null;
+let audioCtx = null, masterGain = null;
+J.bindAudio(player);
 let activeNodes = [];
 function getCtx() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) try { audioCtx = new AC(); } catch (e) {}
+    if (AC) {
+      try {
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = effVol();
+        masterGain.connect(audioCtx.destination);
+      } catch (e) {}
+    }
   }
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
   return audioCtx;
@@ -526,7 +610,7 @@ function playDecodedBuffer(buf, mySeq, isWav) {
         gain.gain.setValueAtTime(1.0, t0 + playDur - fadeOut);
         gain.gain.linearRampToValueAtTime(0.001, t0 + playDur);
       }
-      src.connect(gain); gain.connect(ctx.destination);
+      src.connect(gain); gain.connect(masterGain || ctx.destination);
       const entry = { src, gain };
       activeNodes.push(entry);
       src.onended = () => {
@@ -600,7 +684,7 @@ J.fetchGeminiAudio = async (rawText, voiceName, accent, slow) => {
 let speakTimer = 0;
 let noVoiceWarned = false;
 J.speak = (t, rate, opt) => {
-  if (!voiceOn || !window.speechSynthesis || !t) return;
+  if (!voiceOn || effVol() <= 0.001 || !window.speechSynthesis || !t) return;
   if (!esVoice) pick();
   const text = toSpokenSpanish(t); if (!text) return;
   if (!esVoice && !noVoiceWarned) {
@@ -615,7 +699,7 @@ J.speak = (t, rate, opt) => {
       if (esVoice) u.voice = esVoice;
       const natural = esVoice && /natural|neural|premium|enhanced|google/i.test(esVoice.name);
       u.rate = rate || ((opt && opt.sentence) ? (natural ? 0.95 : 0.9) : (natural ? 0.9 : 0.85));
-      u.pitch = 1; u.volume = 1;
+      u.pitch = 1; u.volume = effVol();
       if (opt && opt.onend) u.onend = opt.onend;
       speechSynthesis.resume(); speechSynthesis.speak(u);
     }, 40);
@@ -663,7 +747,7 @@ async function playLocalDemo(v, mySeq) {
 
 J.say = async (key, pack, text, rate, opt) => {
   const raw = text || key;
-  if (!voiceOn || !raw) return;
+  if (!voiceOn || effVol() <= 0.001 || !raw) return;
   const spoken = toSpokenSpanish(raw);
   if (!spoken) return;
   const mySeq = ++playSeq;
@@ -738,7 +822,7 @@ J.say = async (key, pack, text, rate, opt) => {
 
 /* 循序無縫播放多個音檔片段（Web Audio API 精準時間軸排程，徹底消除 0–1,000,000 數字與時間聽力停頓卡頓） */
 J.saySeq = async (parts, rate, opt) => {
-  if (!voiceOn || !Array.isArray(parts) || !parts.length) return;
+  if (!voiceOn || effVol() <= 0.001 || !Array.isArray(parts) || !parts.length) return;
   const mySeq = ++playSeq;
   stopAudio();
   const speed = (rate && rate < 0.85) ? 0.8 : 1.0;
@@ -798,7 +882,7 @@ J.saySeq = async (parts, rate, opt) => {
           gain.gain.setValueAtTime(1.0, t + playDur - fadeOut);
           gain.gain.linearRampToValueAtTime(0.001, t + playDur);
         }
-        src.connect(gain); gain.connect(ctx.destination);
+        src.connect(gain); gain.connect(masterGain || ctx.destination);
         const entry = { src, gain };
         activeNodes.push(entry);
         src.onended = () => { activeNodes = activeNodes.filter(x => x !== entry); };
@@ -821,7 +905,7 @@ J.saySentence = (t, rate, opt) => J.say(t, null, t, rate, { ...(opt || {}), sent
 J.sayWord = (w, rate, opt) => J.say(w.e, null, w.e, rate, opt);
 
 /* 頂部多聲線選擇器（對標日檢站 .vpick，提供 4 款 Gemini 3.8 Flash TTS 男女聲 ＋ 2 款離線神經口音包） */
-J.voicePickerHTML = () => `<label class="vpick" title="切換西語發音模型（Gemini 3.8 Flash TTS 四聲線／離線預錄神經音檔）"><span aria-hidden="true">🎙️</span><select class="vpick-sel" aria-label="選擇西語語音聲線">${J.VOICES.map(v => `<option value="${v.id}"${v.id === curVoiceId ? " selected" : ""}>${J.esc(v.label)}</option>`).join("")}</select></label>`;
+J.voicePickerHTML = () => `<div class="top-tools"><label class="vpick" title="切換西語發音模型（Gemini 3.8 Flash TTS 四聲線／離線預錄神經音檔）"><span aria-hidden="true">🎙️</span><select class="vpick-sel" aria-label="選擇西語語音聲線">${J.VOICES.map(v => `<option value="${v.id}"${v.id === curVoiceId ? " selected" : ""}>${J.esc(v.label)}</option>`).join("")}</select></label>${J.volControlHTML()}</div>`;
 document.addEventListener("change", e => {
   const s = e.target.closest(".vpick-sel");
   if (!s) return;
@@ -832,8 +916,9 @@ document.addEventListener("change", e => {
 });
 
 J.voiceBtn = el => {
-  const set = () => { el.textContent = "發音：" + (voiceOn ? "開" : "關"); el.setAttribute("aria-pressed", voiceOn); };
-  set(); el.addEventListener("click", () => { voiceOn = !voiceOn; J.save("es.voice", voiceOn); set(); if (!voiceOn) { ++playSeq; stopAudio(); } });
+  const set = () => { const on = voiceOn && voiceVol > 0.001; el.textContent = "發音：" + (on ? `開 (${Math.round(voiceVol * 100)}%)` : "關"); el.setAttribute("aria-pressed", on); };
+  voiceBtnSyncers.push(set);
+  set(); el.addEventListener("click", () => { J.toggleVoice(); });
   const test = document.createElement("button"); test.type = "button"; test.className = "btn sm"; test.textContent = "試聽目前聲線";
   test.addEventListener("click", () => J.saySentence("Hola, ¿qué tal? Me alegro mucho de verte."));
   const sel = document.createElement("select"); sel.className = "voice-pick"; sel.setAttribute("aria-label", "裝置備援語音");
@@ -899,19 +984,79 @@ J.seg = (el, items, cur, onPick) => {
   el.onclick = e => { const b = e.target.closest("button"); if (!b) return; J.$$("button", el).forEach(x => x.setAttribute("aria-pressed", x === b)); onPick(b.dataset.v); };
 };
 
-/* single-choice question renderer */
+/* single-choice question renderer (supports post-answer Chinese glosses & clickable option inspection) */
 J.mcq = cfg => {
-  const { box } = cfg; let done = false;
+  const { box } = cfg; let done = false, chosenIdx = -1, inspectIdx = -1;
   box.innerHTML = `<div class="prompt">${cfg.promptHTML}</div>
-    <div class="opts ${cfg.long ? "long" : ""}" role="group" aria-label="選項">${cfg.options.map((o, i) => `<button type="button" class="opt ${cfg.jp ? "jp" : ""}" data-i="${i}"><kbd>${i + 1}</kbd><span>${o}</span></button>`).join("")}</div>
+    <div class="opts ${cfg.long ? "long" : ""}" role="group" aria-label="選項">${cfg.options.map((o, i) => `<button type="button" class="opt ${cfg.jp ? "jp" : ""}" data-i="${i}"><kbd>${i + 1}</kbd><span class="opt-body"><span class="opt-main">${o}</span></span></button>`).join("")}</div>
+    <div class="opt-detail" hidden aria-live="polite"></div>
     <div class="fb" hidden aria-live="polite"></div>`;
-  const fb = J.$(".fb", box);
-  const choose = i => { if (done) return; done = true; const ok = i === cfg.answer;
-    J.$$(".opt", box).forEach((b, k) => { b.disabled = true; if (k === cfg.answer) b.classList.add("ok"); else if (k === i) b.classList.add("bad"); });
-    fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad"); fb.innerHTML = cfg.feedback(ok);
-    cfg.onAnswer && cfg.onAnswer(ok, i); };
-  J.$(".opts", box).addEventListener("click", e => { const b = e.target.closest(".opt"); if (b) choose(+b.dataset.i); });
-  return { choose, get done() { return done; } };
+  const fb = J.$(".fb", box), det = J.$(".opt-detail", box);
+  const openDetail = idx => {
+    if (!cfg.optionDetail) return;
+    if (inspectIdx === idx && !det.hidden) {
+      det.hidden = true; inspectIdx = -1;
+      J.$$(".opt", box).forEach(b => { b.classList.remove("inspecting"); b.setAttribute("aria-expanded", "false"); });
+      return;
+    }
+    const html = cfg.optionDetail(idx, idx === cfg.answer, idx === chosenIdx);
+    if (!html) return;
+    inspectIdx = idx;
+    det.innerHTML = html;
+    det.hidden = false;
+    J.$$(".opt", box).forEach((b, k) => { b.classList.toggle("inspecting", k === idx); b.setAttribute("aria-expanded", String(k === idx)); });
+    cfg.onInspect && cfg.onInspect(idx);
+  };
+  det.addEventListener("click", e => {
+    if (e.target.closest("[data-close-detail]")) {
+      det.hidden = true; inspectIdx = -1;
+      J.$$(".opt", box).forEach(b => { b.classList.remove("inspecting"); b.setAttribute("aria-expanded", "false"); });
+    }
+  });
+  const choose = i => {
+    if (done) return;
+    done = true; chosenIdx = i;
+    const ok = i === cfg.answer;
+    const subs = typeof cfg.optionSub === "function" ? cfg.optionSub(ok, i) : cfg.optionSub;
+    const hasInspect = typeof cfg.optionDetail === "function";
+    J.$$(".opt", box).forEach((b, k) => {
+      if (hasInspect) {
+        b.classList.add("inspectable");
+        b.setAttribute("aria-expanded", "false");
+        b.title = k === cfg.answer ? "點擊聽發音與檢視本題正確答案詳解" : "點擊聽發音與檢視此錯誤選項的詳細中文意思與例句";
+      } else {
+        b.disabled = true;
+      }
+      if (k === cfg.answer) b.classList.add("ok");
+      else if (k === i) b.classList.add("bad");
+      const subText = Array.isArray(subs) ? subs[k] : "";
+      const body = J.$(".opt-body", b);
+      if (body && (subText || hasInspect)) {
+        if (subText) {
+          const sm = document.createElement("small");
+          sm.className = "opt-sub";
+          sm.textContent = (k === cfg.answer ? "✓ " : "✗ ") + subText;
+          body.appendChild(sm);
+        }
+        if (hasInspect) {
+          const ht = document.createElement("span");
+          ht.className = "opt-hint";
+          ht.textContent = k === i && !ok ? "🔍 點我看這題錯在哪・詳解" : "🔍 點看詳解與發音";
+          body.appendChild(ht);
+        }
+      }
+    });
+    fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "bad"); fb.innerHTML = cfg.feedback(ok, i);
+    cfg.onAnswer && cfg.onAnswer(ok, i);
+  };
+  J.$(".opts", box).addEventListener("click", e => {
+    const b = e.target.closest(".opt");
+    if (!b) return;
+    const idx = +b.dataset.i;
+    if (!done) choose(idx);
+    else if (cfg.optionDetail) openDetail(idx);
+  });
+  return { choose, inspect: openDetail, get done() { return done; } };
 };
 /* keyboard: 1-4 choose, Enter/→ next */
 J.keys = (getQ, next) => document.addEventListener("keydown", e => {
