@@ -121,6 +121,7 @@ $("#cnt").innerHTML = `共 <b>${days.length}</b> 天・<b>${N.length}</b> 篇・
 
 /* 語音報導專用獨立播放器（支援暫停、進度拖拉與倍速） */
 const rpAudio = new Audio();
+if (J.bindAudio) J.bindAudio(rpAudio);
 let rpBox = null, rpKey = "";
 const fmtT = s => !isFinite(s) ? "0:00" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 function stopReport() {

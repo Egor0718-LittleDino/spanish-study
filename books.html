@@ -7,13 +7,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<title>DELE 分級教材精讀（A1 / B2 / C1）｜西語學習站</title>
+<title>DELE 全六級教材精讀（A1–C2）｜西語學習站</title>
 <style>
 .bk-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:14px 0 22px}
 .bk-card{display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--ai)}
 .bk-card[data-lv="A1"]{border-top-color:var(--a1)}
+.bk-card[data-lv="A2"]{border-top-color:var(--a2)}
+.bk-card[data-lv="B1"]{border-top-color:var(--b1)}
 .bk-card[data-lv="B2"]{border-top-color:var(--b2)}
 .bk-card[data-lv="C1"]{border-top-color:var(--c1)}
+.bk-card[data-lv="C2"]{border-top-color:var(--c2)}
 .bk-card h2{margin:2px 0 0;font:700 1.15rem/1.35 var(--font-jp)}
 .bk-card .au{font-size:13px;color:var(--muted)}
 .bk-card p{margin:0;font-size:14.5px;line-height:1.6}
@@ -48,8 +51,8 @@
 </head>
 <body>
 <div class="wrap">
-<h1>DELE 分級教材精讀（A1 / B2 / C1）</h1>
-<p class="lede">完整收錄三本官方備考教材（<b>Edelsa DELE A1</b>、<b>Edelsa DELE B2 新版</b>、<b>NUEVO DELE C1</b>）共 19 個核心單元，依 CEFR 清楚分級；每單元皆含<b>文法／考場攻略、西班牙 vs. 拉美區域對照、雙口音神經語音範例句</b>與對應單字庫（點一下播放、連點兩下慢速跟讀）。</p>
+<h1>DELE 全六級教材精讀（A1–C2）</h1>
+<p class="lede">完整收錄六本官方備考教材（<b>Edelsa DELE A1、A2、B1、B2 新版、NUEVO DELE C1 與 Edelsa DELE C2</b>）共 <b>39 個核心單元</b>，依 CEFR 清楚分級；每單元皆含<b>文法／考場攻略、西班牙 vs. 拉美區域對照、雙口音神經語音範例句</b>與對應單字庫（點一下播放、連點兩下慢速跟讀）。</p>
 
 <div class="bar">
   <div class="seg" id="blv" role="group" aria-label="教材分級篩選"></div>
@@ -79,7 +82,7 @@ catch (e) { $("#blist").innerHTML = `<p class="empty">教材資料載入失敗�
 
 let curLv = "all";
 const h = location.hash.slice(1).toUpperCase();
-if (["A1", "B2", "C1"].includes(h)) curLv = h;
+if (["A1", "A2", "B1", "B2", "C1", "C2"].includes(h)) curLv = h;
 
 function unitVocab(bookLv, unitNo) {
   const m = /(?:Examen|Modelo)\s*(\d+)/i.exec(unitNo || "");
@@ -112,7 +115,8 @@ function render() {
       <div class="btns">
         <a class="btn sm p" href="${esc(b.vocabLink)}">練 ${esc(b.level)} 單字</a>
         <a class="btn sm" href="${esc(b.grammarLink)}">${esc(b.level)} 文法</a>
-        <a class="btn sm" href="${esc(b.deleLink)}">${esc(b.level)} 實戰題</a>
+        <a class="btn sm" href="${esc(b.examLink || ("exam.html#" + b.level.toLowerCase()))}">📝 ${esc(b.level)} 考題</a>
+        <a class="btn sm" href="${esc(b.deleLink)}">${esc(b.level)} 寫作口說</a>
       </div>
     </article>`;
   }).join("");
@@ -168,7 +172,7 @@ function render() {
   $("#bcnt").innerHTML = `顯示 <b>${visibleBooks.length}</b> 本教材・<b>${totalUnits}</b> 單元・<b>${totalSamples}</b> 句語音範例`;
 }
 
-J.seg($("#blv"), [["all", "全部教材（3 本）"], ["A1", "A1 入門"], ["B2", "B2 中高級"], ["C1", "C1 精熟"]], curLv, v => { curLv = v; render(); });
+J.seg($("#blv"), [["all", "全部教材（6 本）"], ["A1", "A1"], ["A2", "A2"], ["B1", "B1"], ["B2", "B2"], ["C1", "C1"], ["C2", "C2"]], curLv, v => { curLv = v; render(); });
 $("#bq").addEventListener("input", render);
 $("#blist").addEventListener("click", e => {
   const b = e.target.closest("button.srow[data-say-sent]");

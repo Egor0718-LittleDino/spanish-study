@@ -1,9 +1,9 @@
-"""Idempotently imports all 3 graded DELE textbooks (A1, B2, C1) into the Spanish platform datasets:
-- data/books.json  (complete graded 3-book syllabus, regional notes, strategy & playable audio examples)
-- data/vocab.json  (deduplicated A1 / B2 / C1 book vocabulary + natural example sentences + book tags)
-- data/grammar.json (A1 Apuntes de Gramática + C1 grammar & connectors + A1/C1 cloze + C1 contrast)
-- data/dele.json   (graded A1 / B2 / C1 Writing & Speaking exam workbench tasks with model audio)
-- data/meta.json   (recalculated live counts across A1..C1)
+"""Idempotently imports all 6 graded DELE textbooks (A1, A2, B1, B2, C1, C2) into the Spanish platform datasets:
+- data/books.json  (complete graded 6-book syllabus, regional notes, strategy & playable audio examples)
+- data/vocab.json  (deduplicated A1..C2 book vocabulary + natural example sentences + book tags)
+- data/grammar.json (A1..C2 grammar cards, cloze & B2/C1/C2 contrast)
+- data/dele.json   (graded A1..C2 Writing & Speaking exam workbench tasks with model audio)
+- data/meta.json   (recalculated live counts across A1..C2 + exams)
 """
 import json
 import pathlib
@@ -11,6 +11,16 @@ import unicodedata
 
 from book_data_a1_b2 import A1_B2_DELE_TASKS, A1_BOOK_CLOZE, A1_BOOK_GRAMMAR, A1_BOOK_VOCAB, B2_BOOK_VOCAB
 from book_data_c1 import C1_BOOK_CLOZE, C1_BOOK_GRAMMAR, C1_BOOK_VOCAB, C1_CONTRAST, C1_DELE_TASKS
+from book_data_a2_b1_c2 import (
+    A2_BOOK_VOCAB,
+    B1_BOOK_VOCAB,
+    C2_BOOK_VOCAB,
+    C2_CONTRAST,
+    EXTRA_CLOZE,
+    EXTRA_DELE_TASKS,
+    EXTRA_GRAMMAR_CARDS,
+    NEW_BOOKS_CATALOG,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "web" / "spanish" / "data"
@@ -38,6 +48,7 @@ BOOKS_CATALOG = [
         "vocabLink": "vocab.html#a1",
         "grammarLink": "grammar.html#a1",
         "deleLink": "dele.html#a1",
+        "examLink": "exam.html#a1",
         "units": [
             {
                 "id": "a1-u1", "no": "Examen 1", "title": "Las personas: relaciones, físico y carácter", "zh": "人物關係、外貌、性格與婚姻狀態",
@@ -114,6 +125,7 @@ BOOKS_CATALOG = [
         "vocabLink": "vocab.html#b2",
         "grammarLink": "grammar.html#b2",
         "deleLink": "dele.html#b2",
+        "examLink": "exam.html#b2",
         "units": [
             {
                 "id": "b2-u1", "no": "Examen 1", "title": "Individuo, alimentación, salud e higiene", "zh": "個人身心、健康醫療與飲食習慣",
@@ -190,6 +202,7 @@ BOOKS_CATALOG = [
         "vocabLink": "vocab.html#c1",
         "grammarLink": "grammar.html#c1",
         "deleLink": "dele.html#c1",
+        "examLink": "exam.html#c1",
         "units": [
             {
                 "id": "c1-m0", "no": "Consejos C1", "title": "Estrategias, conectores y gramática clave", "zh": "C1 應試總攻略、八大連接詞與四維口說評分",
@@ -242,18 +255,21 @@ BOOKS_CATALOG = [
 
 
 def main():
+    lv_order = {"A1": 0, "A2": 1, "B1": 2, "B2": 3, "C1": 4, "C2": 5}
+    all_books = sorted(BOOKS_CATALOG + NEW_BOOKS_CATALOG, key=lambda b: lv_order.get(b["level"], 9))
+
     # 1. Write books.json
     books_path = DATA_DIR / "books.json"
-    books_path.write_text(json.dumps(BOOKS_CATALOG, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    books_path.write_text(json.dumps(all_books, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     # 2. Merge vocabulary into vocab.json (deduplicating cleanly, preserving all existing entries)
     vocab_path = DATA_DIR / "vocab.json"
     vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
     by_norm = {norm_head(w["e"]): w for w in vocab}
 
-    added_counts = {"A1": 0, "B2": 0, "C1": 0}
+    added_counts = {"A1": 0, "A2": 0, "B1": 0, "B2": 0, "C1": 0, "C2": 0}
     tagged_existing = 0
-    for src_list in (A1_BOOK_VOCAB, B2_BOOK_VOCAB, C1_BOOK_VOCAB):
+    for src_list in (A1_BOOK_VOCAB, A2_BOOK_VOCAB, B1_BOOK_VOCAB, B2_BOOK_VOCAB, C1_BOOK_VOCAB, C2_BOOK_VOCAB):
         for es, pos, zh, lv, wk, cat, ex, exz, note in src_list:
             k = norm_head(es)
             bk_tag = cat.split(" ")[0] + " " + cat.split(" ")[1] if " " in cat else cat
@@ -285,35 +301,33 @@ def main():
     gram = json.loads(gram_path.read_text(encoding="utf-8"))
     existing_gids = {g["id"] for g in gram["cards"]}
     added_g = 0
-    for g in A1_BOOK_GRAMMAR + C1_BOOK_GRAMMAR:
+    for g in A1_BOOK_GRAMMAR + C1_BOOK_GRAMMAR + EXTRA_GRAMMAR_CARDS:
         if g["id"] not in existing_gids:
             gram["cards"].append(g)
             existing_gids.add(g["id"])
             added_g += 1
 
     gram.setdefault("cloze", {})
-    gram["cloze"].setdefault("A1", [])
-    gram["cloze"].setdefault("C1", [])
-    a1_q = {x["q"] for x in gram["cloze"]["A1"]}
-    for q in A1_BOOK_CLOZE:
-        if q["q"] not in a1_q:
-            gram["cloze"]["A1"].append(q)
-            a1_q.add(q["q"])
-    c1_q = {x["q"] for x in gram["cloze"]["C1"]}
-    for q in C1_BOOK_CLOZE:
-        if q["q"] not in c1_q:
-            gram["cloze"]["C1"].append(q)
-            c1_q.add(q["q"])
+    for lv_k in ("A1", "A2", "B1", "B2", "C1", "C2"):
+        gram["cloze"].setdefault(lv_k, [])
+
+    cloze_batches = [("A1", A1_BOOK_CLOZE), ("C1", C1_BOOK_CLOZE)] + list(EXTRA_CLOZE.items())
+    for lv_k, items in cloze_batches:
+        seen_q = {x["q"] for x in gram["cloze"][lv_k]}
+        for q in items:
+            if q["q"] not in seen_q:
+                gram["cloze"][lv_k].append(q)
+                seen_q.add(q["q"])
 
     con_q = {x["q"] for x in gram.get("contrast", [])}
-    for c in C1_CONTRAST:
+    for c in C1_CONTRAST + C2_CONTRAST:
         if c["q"] not in con_q:
             gram["contrast"].append(c)
             con_q.add(c["q"])
 
     gram_path.write_text(json.dumps(gram, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    # 4. Merge graded A1 / B2 / C1 exam tasks into dele.json
+    # 4. Merge graded A1..C2 exam tasks into dele.json
     dele_path = DATA_DIR / "dele.json"
     dele = json.loads(dele_path.read_text(encoding="utf-8"))
     for t in dele["tasks"]:
@@ -323,13 +337,11 @@ def main():
             t["src"] = "DELE B2・核心題庫"
     existing_tids = {t["id"] for t in dele["tasks"]}
     added_t = 0
-    for t in A1_B2_DELE_TASKS + C1_DELE_TASKS:
+    for t in A1_B2_DELE_TASKS + C1_DELE_TASKS + EXTRA_DELE_TASKS:
         if t["id"] not in existing_tids:
             dele["tasks"].append(t)
             existing_tids.add(t["id"])
             added_t += 1
-    # Sort tasks cleanly by level (A1 -> B2 -> C1) then part (write -> speak)
-    lv_order = {"A1": 0, "A2": 1, "B1": 2, "B2": 3, "C1": 4}
     part_order = {"write": 0, "speak": 1}
     dele["tasks"].sort(key=lambda t: (lv_order.get(t.get("l", "B2"), 9), part_order.get(t.get("part", "write"), 9), t["id"]))
     dele_path.write_text(json.dumps(dele, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -337,23 +349,31 @@ def main():
     # 5. Recalculate meta.json
     meta_path = DATA_DIR / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    v_counts = {lv: sum(1 for w in vocab if w.get("l") == lv) for lv in ("A1", "A2", "B1", "B2", "C1")}
-    g_counts = {lv: sum(1 for g in gram["cards"] if g.get("l") == lv) for lv in ("A1", "A2", "B1", "B2", "C1")}
+    v_counts = {lv: sum(1 for w in vocab if w.get("l") == lv) for lv in ("A1", "A2", "B1", "B2", "C1", "C2")}
+    g_counts = {lv: sum(1 for g in gram["cards"] if g.get("l") == lv) for lv in ("A1", "A2", "B1", "B2", "C1", "C2")}
     meta["vocab"] = v_counts
     meta["grammar"] = g_counts
     meta["cloze"] = sum(len(arr) for arr in gram["cloze"].values())
     meta["contrast"] = len(gram["contrast"])
-    meta["books"] = len(BOOKS_CATALOG)
-    meta["book_units"] = sum(len(b["units"]) for b in BOOKS_CATALOG)
+    meta["books"] = len(all_books)
+    meta["book_units"] = sum(len(b["units"]) for b in all_books)
     meta["dele_tasks"] = len(dele["tasks"])
+    exams_path = DATA_DIR / "exams.json"
+    if exams_path.exists():
+        exams_data = json.loads(exams_path.read_text(encoding="utf-8"))
+        ex_list = exams_data.get("exams", []) if isinstance(exams_data, dict) else exams_data
+        meta["exams"] = len(ex_list)
+        meta["exam_questions"] = sum(len(e.get("questions", [])) for e in ex_list)
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    print("Imported DELE A1 / B2 / C1 textbooks successfully!")
+    print("Imported all 6 DELE textbooks (A1–C2) successfully!")
     print("  New vocab added   :", added_counts, f"(tagged {tagged_existing} existing)")
     print("  Total vocab by lv :", v_counts, "sum =", sum(v_counts.values()))
     print("  Total gram by lv  :", g_counts, "sum =", sum(g_counts.values()), "cloze =", meta["cloze"], "contrast =", meta["contrast"])
     print("  Total DELE tasks  :", meta["dele_tasks"], f"(+{added_t} new)")
     print("  Books catalog     :", meta["books"], "books /", meta["book_units"], "units")
+    if "exams" in meta:
+        print("  Exams catalog     :", meta["exams"], "sets /", meta["exam_questions"], "questions")
 
 
 if __name__ == "__main__":

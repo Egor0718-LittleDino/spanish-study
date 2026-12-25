@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DELE 分級寫作與口說工作坊（A1 / B2 / C1）｜西語學習站</title>
+<title>DELE 全六級寫作與口說工作坊（A1–C2）｜西語學習站</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
@@ -35,8 +35,8 @@ textarea.draft:focus{outline:none;border-color:var(--ai)}
 </head>
 <body>
 <div class="wrap">
-<h1>DELE B2 寫作與口說工作坊（含 A1／B2／C1 全分級真題）</h1>
-<p class="lede">收錄 <b>30 題官方教材分級真題</b>（<b>A1 入門 6 題</b> ＋ <b>B2 核心 16 題</b> ＋ <b>C1 高階 8 題</b>），完整涵蓋 Prueba 3 寫作書信／評論文與 Prueba 4 口說獨白，內建考場倒數計時器、各級字數檢核、評分自檢表、一鍵插入句型與神經語音範文。</p>
+<h1>DELE 全六級寫作與口說工作坊（A1–C2）</h1>
+<p class="lede">收錄 <b>36 題官方教材全六級真題（A1–C2）</b>，完整涵蓋各級書信／評論文寫作與口說獨白，內建考場倒數計時器、各級字數檢核、評分自檢表、一鍵插入句型與神經語音範文。想刷閱讀、聽力與語用克漏字客觀選擇題？請前往 <a href="exam.html"><b>📝 DELE 考題專區</b></a>！</p>
 
 <div class="bar"><div class="seg" id="dlv" role="group" aria-label="DELE 級數切換"></div><span class="stat" id="dstat"></span></div>
 <div class="tabs" id="part" role="group" aria-label="考科切換"></div>
@@ -64,7 +64,7 @@ const drafts = J.load(DRAFT_K, {});
 const doneMap = J.load(DONE_K, {});
 
 const h = location.hash.slice(1).toLowerCase();
-let lv = ["a1", "b2", "c1"].includes(h) ? h.toUpperCase() : "all";
+let lv = ["a1", "a2", "b1", "b2", "c1", "c2"].includes(h) ? h.toUpperCase() : "all";
 let part = h === "speak" ? "speak" : "write";
 let curId = "";
 let timerId = null, secsLeft = 0, running = false;
@@ -76,7 +76,8 @@ function scopedTasks(p) {
 }
 function renderNavBars() {
   const wCnt = scopedTasks("write").length, sCnt = scopedTasks("speak").length;
-  J.seg($("#dlv"), [["all", `全部 (${D.tasks.length})`], ["A1", "A1 入門 (6)"], ["B2", "B2 中高 (16)"], ["C1", "C1 精熟 (8)"]], lv, v => { lv = v; curId = ""; renderTask(); });
+  const lvSeg = [["all", `全部 (${D.tasks.length})`], ...["A1", "A2", "B1", "B2", "C1", "C2"].map(x => [x, `${x} (${D.tasks.filter(t => (t.l || "B2") === x).length})`])];
+  J.seg($("#dlv"), lvSeg, lv, v => { lv = v; curId = ""; renderTask(); });
   J.seg($("#part"), [["write", `✍️ 寫作工作坊（Prueba 3・${wCnt} 題）`], ["speak", `🗣️ 口說獨白特訓（Prueba 4・${sCnt} 題）`]], part, v => { part = v; curId = ""; renderTask(); });
   const doneN = D.tasks.filter(t => doneMap[t.id]).length;
   $("#dstat").innerHTML = `已完成 <b>${doneN}/${D.tasks.length}</b> 題`;

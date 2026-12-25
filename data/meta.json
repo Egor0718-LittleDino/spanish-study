@@ -1,1 +1,1 @@
-{"vocab":{"A1":345,"A2":246,"B1":312,"B2":311,"C1":95},"grammar":{"A1":19,"A2":13,"B1":20,"B2":28,"C1":14},"cloze":99,"contrast":26,"topics":121,"news_days":4,"news_words":48,"news_latest":"2026-12-15","weeks":31,"books":3,"book_units":19,"dele_tasks":30}
+{"vocab":{"A1":345,"A2":275,"B1":343,"B2":311,"C1":95,"C2":52},"grammar":{"A1":19,"A2":18,"B1":26,"B2":28,"C1":14,"C2":10},"cloze":120,"contrast":32,"topics":121,"news_days":4,"news_words":48,"news_latest":"2026-12-15","weeks":31,"books":6,"book_units":39,"dele_tasks":36,"exams":18,"exam_questions":74}

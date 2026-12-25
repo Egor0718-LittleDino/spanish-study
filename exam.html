@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DELE 全六級考題專區（A1–C2）｜西語學習站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.ex-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+@media(max-width:640px){.ex-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ex-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.18fr);gap:16px;align-items:start;margin-top:12px}
+@media(max-width:860px){.ex-grid{grid-template-columns:1fr}}
+.ex-sticky{position:sticky;top:14px}
+@media(max-width:860px){.ex-sticky{position:static}}
+.timer-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);margin:10px 0}
+.timer-val{font:800 24px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--ai);min-width:74px}
+.timer-val.low{color:var(--bad)}
+.ex-prog{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ex-prog .ptrack{width:84px;height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.ex-prog .ptrack i{display:block;height:100%;background:var(--ai);border-radius:99px;transition:width .2s ease}
+.ex-audio{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,var(--surface),var(--ai-soft));border:1.5px solid color-mix(in srgb,var(--ai) 35%,var(--line));margin:10px 0}
+.ex-audio .hint{font-size:12.5px;color:var(--muted);width:100%;margin:2px 0 0}
+.ex-passage{font:500 16.5px/1.85 var(--font-jps);color:var(--ink);padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);white-space:pre-line;margin:10px 0}
+.ex-blind{padding:18px 16px;border-radius:12px;border:2px dashed var(--line);background:var(--sunk);text-align:center;margin:10px 0}
+.ex-blind p{margin:0 0 10px;font-size:14.5px;color:var(--muted)}
+.ex-blank{display:inline-flex;align-items:center;padding:0 7px;margin:0 2px;border-radius:6px;border-bottom:2px solid var(--ai);background:var(--ai-soft);color:var(--ai);font-weight:700;font-size:15px;line-height:1.45;vertical-align:baseline}
+.ex-blank.filled{background:var(--surface);border-color:var(--ink);color:var(--ink)}
+.ex-blank.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.ex-blank.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.ex-zh{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.ex-zh summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);min-height:34px;display:flex;align-items:center;gap:6px}
+.ex-zh p{margin:8px 0 2px;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.ex-score{border-radius:14px;padding:16px;margin-bottom:14px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.ex-score.apto{border-color:var(--ok);background:var(--ok-soft)}
+.ex-score.fail{border-color:var(--warn);background:var(--warn-soft)}
+.ex-score-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ex-score .big{font:800 32px/1 var(--font-body);font-variant-numeric:tabular-nums}
+.ex-score.apto .big{color:var(--ok)}
+.ex-score.fail .big{color:var(--warn)}
+.ex-qlist{display:flex;flex-direction:column;gap:14px}
+.ex-q{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .15s}
+.ex-q.q-ok{border-color:var(--ok)}
+.ex-q.q-bad{border-color:var(--bad)}
+.ex-q-hd{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.ex-q-no{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:26px;padding:0 7px;border-radius:8px;background:var(--sunk);color:var(--ai);font:800 13px/1 var(--font-body)}
+.ex-q-txt{font:700 16.5px/1.45 var(--font-jps);margin:0}
+.ex-q-zh{font-size:13.5px;color:var(--muted);margin:2px 0 10px 38px;line-height:1.5}
+.ex-opts{display:flex;flex-direction:column;gap:8px}
+.ex-opt{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15.5px/1.4 var(--font-jps);cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.ex-opt:hover{border-color:var(--ai)}
+.ex-opt .oltr{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--sunk);color:var(--muted);font:800 12.5px/1 var(--font-body);margin-top:1px}
+.ex-opt .obody{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ex-opt .osub{display:block;font:500 13.5px/1.45 var(--font-body);color:var(--muted)}
+.ex-opt .ohint{display:inline-block;font:600 11.5px/1 var(--font-body);color:var(--ai);margin-top:2px}
+.ex-opt.chosen{border-color:var(--ai);background:var(--ai-soft)}
+.ex-opt.chosen .oltr{background:var(--ai);color:var(--ai-ink)}
+.ex-opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.ex-opt.ok .oltr{background:var(--ok);color:#fff}
+.ex-opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.ex-opt.bad .oltr{background:var(--bad);color:#fff}
+.ex-opt.inspecting{box-shadow:0 0 0 3px var(--ai-soft);border-color:var(--ai)!important}
+.ex-odet{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--ai);font-size:14px;line-height:1.6}
+.ex-odet .od-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ex-odet .od-t{font:700 16px/1.35 var(--font-jps)}
+.ex-odet p{margin:4px 0 0}
+.ex-submit-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DELE 全六級考題專區（A1–C2）</h1>
+<p class="lede">嚴選六冊官方 DELE 教材真題與高擬真試卷，完整覆蓋 <b>A1 到 C2 全六級 × 三大客觀考科（📖 閱讀測驗・🎧 聽力盲聽・🧩 語用克漏字）</b>。內建考場計時器、70% APTO 自動計分，<b>交卷後每個選項（包含錯誤選項）皆會顯示中文意思，點擊可展開詳解並重聽發音</b>！</p>
+
+<div class="ex-kpis" id="ekpis"></div>
+
+<div class="bar">
+  <div class="seg" id="elv" role="group" aria-label="CEFR 級數篩選"></div>
+  <div class="seg" id="ekind" role="group" aria-label="考科篩選"></div>
+  <label class="chk"><input type="checkbox" id="instant"> 逐題即時批改</label>
+</div>
+
+<div class="vchips" id="elist" role="group" aria-label="選擇試卷"></div>
+
+<div id="ework"></div>
+
+<div class="foot">
+  <p class="note" style="margin:0">想練寫作與口說獨白？請前往 <a href="dele.html"><b>✍️ DELE 寫作口說坊（A1–C2・36 題）</b></a>；點頁頂 🎙️ 可即時切換 Gemini 3.8 四聲線或西班牙／拉美雙口音！</p>
+  <div class="btns"><button type="button" class="btn sm" id="voice"></button></div>
+</div>
+</div>
+<script src="srs.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+const { $, esc } = J;
+J.nav("exam.html");
+J.voiceBtn($("#voice"));
+
+let EXAMS = [];
+try { EXAMS = await J.data("exams"); }
+catch (e) { $("#ework").innerHTML = `<p class="empty">考題資料載入失敗，請重新整理頁面。</p>`; return; }
+
+const HIST_K = "es.exam.history.v1";
+const hist = J.load(HIST_K, {});
+const KIND_META = {
+  reading: { icon: "📖", label: "閱讀測驗", sub: "Comprensión de lectura" },
+  listen:  { icon: "🎧", label: "聽力測驗", sub: "Comprensión auditiva" },
+  use:     { icon: "🧩", label: "語用克漏字", sub: "Uso de la lengua" }
+};
+const LETTERS = ["A", "B", "C", "D"];
+
+let lv = "all", kind = "all", curId = "", instantMode = false;
+const h = location.hash.slice(1).toLowerCase();
+if (["a1", "a2", "b1", "b2", "c1", "c2"].includes(h)) lv = h.toUpperCase();
+else if (["reading", "listen", "use"].includes(h)) kind = h;
+else if (h) {
+  const hit = EXAMS.find(x => x.id.toLowerCase() === h);
+  if (hit) { lv = hit.l; curId = hit.id; }
+}
+
+let answers = {};      // qIdx -> optIdx
+let revealed = {};     // qIdx -> true (in instantMode) or all true when submitted
+let inspected = {};    // qIdx -> optIdx (currently inspected option)
+let submitted = false;
+let wrongOnlyView = false;
+let showTranscript = false;
+let timerId = null, secsLeft = 0, running = false;
+
+function stopTimer() { clearInterval(timerId); timerId = null; running = false; }
+function fmtSec(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+
+function scopedExams() {
+  return EXAMS.filter(x => (lv === "all" || x.l === lv) && (kind === "all" || x.kind === kind));
+}
+
+function renderKpis() {
+  const totalSets = EXAMS.length;
+  const totalQ = EXAMS.reduce((s, e) => s + e.questions.length, 0);
+  const doneIds = Object.keys(hist).filter(id => hist[id] && hist[id].attempts > 0);
+  const passedIds = doneIds.filter(id => hist[id].passed);
+  const avgBest = doneIds.length ? Math.round(doneIds.reduce((s, id) => s + (hist[id].bestPct || 0), 0) / doneIds.length) : 0;
+  $("#ekpis").innerHTML = `
+    <div class="mkpi ok"><div class="kl">APTO 通過試卷（≥70%）</div><div class="kv">${passedIds.length}<small style="font-size:.5em;font-weight:600;margin-left:4px">/${totalSets}</small></div><div class="ks">A1–C2 全六級官方題型</div></div>
+    <div class="mkpi ai"><div class="kl">已練習試卷</div><div class="kv">${doneIds.length}</div><div class="ks">共收錄 ${totalQ} 道精選真題</div></div>
+    <div class="mkpi"><div class="kl">平均最佳得分</div><div class="kv">${doneIds.length ? avgBest + "%" : "—"}</div><div class="ks">${doneIds.length ? (avgBest >= 70 ? "達 DELE 合格門檻 ✓" : "目標 70% APTO") : "完成第一套即開始統計"}</div></div>
+    <div class="mkpi"><div class="kl">目前篩選</div><div class="kv">${scopedExams().length}<small style="font-size:.5em;font-weight:600;margin-left:4px">套</small></div><div class="ks">${lv === "all" ? "A1–C2 全部級數" : "CEFR " + lv}・${kind === "all" ? "全部考科" : KIND_META[kind].label}</div></div>`;
+}
+
+function renderFilters() {
+  J.seg($("#elv"), [["all", `全部 (${EXAMS.length})`], ...["A1", "A2", "B1", "B2", "C1", "C2"].map(x => [x, x])], lv, v => {
+    lv = v; curId = ""; selectFirst();
+  });
+  J.seg($("#ekind"), [["all", "全部考科"], ["reading", "📖 閱讀"], ["listen", "🎧 聽力"], ["use", "🧩 語用克漏字"]], kind, v => {
+    kind = v; curId = ""; selectFirst();
+  });
+}
+
+function renderList() {
+  const list = scopedExams();
+  if (!list.length) { $("#elist").innerHTML = ""; return null; }
+  if (!list.some(x => x.id === curId)) curId = list[0].id;
+  $("#elist").innerHTML = list.map(x => {
+    const km = KIND_META[x.kind] || KIND_META.reading;
+    const hRec = hist[x.id];
+    const badge = hRec ? (hRec.passed ? ` ✓ ${hRec.bestPct}%` : ` ${hRec.bestPct}%`) : "";
+    return `<button type="button" data-eid="${esc(x.id)}" aria-pressed="${x.id === curId}">[${esc(x.l)}] ${km.icon} ${esc(x.title)} (${x.questions.length}題)${badge}</button>`;
+  }).join("");
+  return list.find(x => x.id === curId) || list[0];
+}
+
+function resetAttempt(ex) {
+  stopTimer();
+  J.stopAudio();
+  answers = {};
+  revealed = {};
+  inspected = {};
+  submitted = false;
+  wrongOnlyView = false;
+  showTranscript = ex.kind !== "listen";
+  secsLeft = (ex.mins || 12) * 60;
+}
+
+function selectFirst() {
+  renderKpis();
+  const list = scopedExams();
+  const ex = list.find(x => x.id === curId) || list[0];
+  if (ex) { curId = ex.id; resetAttempt(ex); }
+  renderWorkspace();
+}
+
+function formatUsePassage(ex) {
+  return esc(ex.passage).replace(/___\((\d+)\)___/g, (_, numStr) => {
+    const idx = Number(numStr) - 1;
+    const q = ex.questions[idx];
+    if (!q) return `(${numStr})`;
+    const isRev = submitted || !!revealed[idx];
+    const picked = answers[idx];
+    if (isRev) {
+      const ok = picked === q.a;
+      const ansTxt = q.opts[q.a] ? q.opts[q.a].t : "";
+      return `<span class="ex-blank ${ok ? "ok" : "bad"}" title="第 ${numStr} 題正確答案：${esc(ansTxt)}">(${numStr}) ${esc(ansTxt)}</span>`;
+    }
+    if (picked != null && q.opts[picked]) {
+      return `<span class="ex-blank filled">(${numStr}) ${esc(q.opts[picked].t)}</span>`;
+    }
+    return `<span class="ex-blank">(${numStr}) ____</span>`;
+  });
+}
+
+function optionDetailHTML(ex, qIdx, optIdx) {
+  const q = ex.questions[qIdx];
+  const opt = q.opts[optIdx];
+  if (!opt) return "";
+  const isAns = optIdx === q.a;
+  const isChosen = answers[qIdx] === optIdx;
+  const statusTag = isAns
+    ? `<span class="tag old">✓ 本題正確答案</span>`
+    : isChosen
+      ? `<span class="tag bad">✗ 你選的錯誤選項</span>`
+      : `<span class="tag">✗ 干擾選項（錯誤）</span>`;
+  const ansOpt = q.opts[q.a];
+  return `<div class="ex-odet">
+    <div class="od-hd">
+      ${J.mic(`data-say-es="${esc(opt.t)}"`, "聽選項發音 " + opt.t)}
+      <span class="od-t" lang="es">${LETTERS[optIdx]}. ${esc(opt.t)}</span>
+      ${statusTag}
+    </div>
+    <p><b>中文意思：</b>${esc(opt.sub || "（見下方解析）")}</p>
+    ${!isAns && ansOpt ? `<p><b>本題正確答案：</b><span lang="es" style="font-weight:700;color:var(--ok)">${LETTERS[q.a]}. ${esc(ansOpt.t)}</span>（${esc(ansOpt.sub)}）</p>` : ""}
+    <p><b>考點詳解：</b>${esc(q.exp)}</p>
+  </div>`;
+}
+
+function renderWorkspace() {
+  renderKpis();
+  const ex = renderList();
+  if (!ex) { $("#ework").innerHTML = `<p class="empty">此篩選目前沒有試卷，請切換其他級數或考科。</p>`; return; }
+  const km = KIND_META[ex.kind] || KIND_META.reading;
+  const totalQ = ex.questions.length;
+  const answeredQ = Object.keys(answers).length;
+  const audioText = ex.passageFull || ex.passage;
+  const isListen = ex.kind === "listen";
+
+  let scoreHTML = "";
+  let correctCount = 0;
+  if (submitted) {
+    ex.questions.forEach((q, i) => { if (answers[i] === q.a) correctCount++; });
+    const pct = Math.round((correctCount / totalQ) * 100);
+    const apto = pct >= 70;
+    const wrongCount = totalQ - correctCount;
+    scoreHTML = `<div class="ex-score ${apto ? "apto" : "fail"}" role="status">
+      <div class="ex-score-hd">
+        <div>
+          <span class="tag ${apto ? "old" : "fix"}">${apto ? "🎉 APTO 達標通過" : "💪 未達 70% APTO 門檻"}</span>
+          <div style="margin-top:4px;font-weight:700">答對 ${correctCount} / ${totalQ} 題${wrongCount ? `（共 ${wrongCount} 題需檢討，點擊下方任意選項可看中文詳解與發音）` : "（滿分全對，超強！）"}</div>
+        </div>
+        <div class="big">${pct}%</div>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button type="button" class="btn sm p" id="eb-retry">🔄 重做本試卷</button>
+        <button type="button" class="btn sm" id="eb-next">➡️ 下一套考題</button>
+        ${wrongCount ? `<button type="button" class="btn sm" id="eb-wrong-toggle" aria-pressed="${wrongOnlyView}">${wrongOnlyView ? "顯示全部題目" : `只看錯題 (${wrongCount})`}</button>` : ""}
+        <button type="button" class="btn sm" id="eb-replay-top">🔊 再聽一次全文</button>
+      </div>
+    </div>`;
+  }
+
+  const passageBlock = isListen && !showTranscript && !submitted
+    ? `<div class="ex-blind">
+        <p>🎧 <b>聽力盲聽模式</b>：建議先不看逐字稿，點上方按鈕聽 1–2 遍完成作答；交卷後會自動顯示完整西文逐字稿與中譯！</p>
+        <button type="button" class="btn sm" id="eb-show-tr">👁️ 提前偷看西文逐字稿</button>
+      </div>`
+    : `<div class="ex-passage" lang="es">${ex.kind === "use" ? formatUsePassage(ex) : esc(ex.passage)}</div>
+       ${isListen && !submitted ? `<div class="btns" style="margin-bottom:6px"><button type="button" class="btn sm" id="eb-hide-tr">🙈 回到盲聽模式</button></div>` : ""}`;
+
+  const qCards = ex.questions.map((q, qi) => {
+    const isRev = submitted || !!revealed[qi];
+    const picked = answers[qi];
+    const isOk = isRev && picked === q.a;
+    if (submitted && wrongOnlyView && isOk) return "";
+    const curInspect = inspected[qi] === -1 ? null : (inspected[qi] != null ? inspected[qi] : null);
+    return `<article class="ex-q ${isRev ? (isOk ? "q-ok" : "q-bad") : ""}" data-qi="${qi}">
+      <div class="ex-q-hd">
+        <span class="ex-q-no">Q${qi + 1}</span>
+        <p class="ex-q-txt" lang="es">${esc(q.q)}</p>
+      </div>
+      ${q.qZh ? `<p class="ex-q-zh">${esc(q.qZh)}</p>` : ""}
+      <div class="ex-opts" role="group" aria-label="第 ${qi + 1} 題選項">
+        ${q.opts.map((o, oi) => {
+          let cls = "ex-opt";
+          if (isRev) {
+            if (oi === q.a) cls += " ok";
+            else if (oi === picked) cls += " bad";
+            if (curInspect === oi) cls += " inspecting";
+          } else if (oi === picked) {
+            cls += " chosen";
+          }
+          const subLine = isRev && o.sub
+            ? `<span class="osub">${oi === q.a ? "✓ " : "✗ "}${esc(o.sub)}</span>`
+            : "";
+          const hintLine = isRev
+            ? `<span class="ohint">${curInspect === oi ? "▾ 已展開詳解（再點收合）" : (oi === picked && oi !== q.a ? "🔍 點我看這題錯在哪・聽發音" : "🔍 點看詳解與聽發音")}</span>`
+            : "";
+          return `<button type="button" class="${cls}" data-qi="${qi}" data-oi="${oi}" aria-pressed="${!isRev ? (oi === picked) : (curInspect === oi)}">
+            <span class="oltr">${LETTERS[oi]}</span>
+            <span class="obody"><span lang="es">${esc(o.t)}</span>${subLine}${hintLine}</span>
+          </button>`;
+        }).join("")}
+      </div>
+      ${isRev && curInspect != null ? optionDetailHTML(ex, qi, curInspect) : ""}
+    </article>`;
+  }).join("");
+
+  const submitBar = !submitted ? `<div class="ex-submit-bar">
+    <span class="stat">作答進度：<b>${answeredQ} / ${totalQ}</b> 題${answeredQ === totalQ ? "（已全數作答，可以交卷！）" : ""}</span>
+    <div class="btns">
+      <button type="button" class="btn" id="eb-reset">清空重選</button>
+      <button type="button" class="btn p" id="eb-submit">✅ 交卷批改</button>
+    </div>
+  </div>` : "";
+
+  $("#ework").innerHTML = `<div class="ex-grid">
+    <section class="card ex-sticky">
+      <div class="btns" style="align-items:center;margin-bottom:6px">
+        <span class="lv ${esc(ex.l)}">CEFR ${esc(ex.l)}</span>
+        <span class="tag">${km.icon} ${km.label}</span>
+        <span class="tag">${esc(ex.src)}</span>
+        <span class="tag">${totalQ} 題</span>
+      </div>
+      <h2 style="margin:4px 0 4px">${esc(ex.title)}</h2>
+      <p class="stat" style="margin:0;font-size:13px">${km.sub}・建議作答時間 ${ex.mins || 12} 分鐘・合格門檻 70%</p>
+
+      <div class="timer-bar">
+        <span class="timer-val${secsLeft <= 60 && secsLeft > 0 ? " low" : ""}" id="tval">${fmtSec(secsLeft)}</span>
+        <div class="btns">
+          <button type="button" class="btn sm p" id="tgo">${running ? "⏸ 暫停" : "▶ 開始計時"}</button>
+          <button type="button" class="btn sm" id="trst">重設</button>
+        </div>
+        <div class="ex-prog">
+          <span>${answeredQ}/${totalQ}</span>
+          <span class="ptrack"><i style="width:${Math.round((answeredQ / totalQ) * 100)}%"></i></span>
+        </div>
+      </div>
+
+      <div class="ex-audio">
+        <button type="button" class="btn sm p" id="ea-play">🔊 ${isListen ? "播放聽力音檔" : (ex.kind === "use" ? (submitted ? "朗讀完整解答全文" : "朗讀完整語音") : "朗讀全文語音")}</button>
+        <button type="button" class="btn sm" id="ea-slow">🐢 0.78× 慢速重聽</button>
+        <button type="button" class="btn sm" id="ea-stop">⏹ 停止</button>
+        <p class="hint">支援頂部 🎙️ Gemini 3.8 四聲線與西班牙／拉美雙口音預錄音檔；交卷後可反覆重聽核對每一題！</p>
+      </div>
+
+      ${passageBlock}
+
+      <details class="ex-zh"${submitted ? " open" : ""}>
+        <summary>🈶 中文全文翻譯與題組重點（${submitted ? "已展開對照" : "建議交卷後再展開"}）</summary>
+        <p>${esc(ex.passageZh || "")}</p>
+      </details>
+    </section>
+
+    <section>
+      ${scoreHTML}
+      <div class="ex-qlist">${qCards}</div>
+      ${submitBar}
+    </section>
+  </div>`;
+
+  /* Bind events cleanly */
+  const tgo = $("#tgo");
+  const updateTimerView = () => {
+    const tv = $("#tval");
+    if (!tv) return;
+    tv.textContent = fmtSec(secsLeft);
+    tv.classList.toggle("low", secsLeft <= 60 && secsLeft > 0);
+  };
+  tgo.onclick = () => {
+    if (running) { stopTimer(); const b = $("#tgo"); if (b) b.textContent = "▶ 繼續計時"; return; }
+    running = true; const b0 = $("#tgo"); if (b0) b0.textContent = "⏸ 暫停";
+    timerId = setInterval(() => {
+      if (secsLeft <= 1) {
+        secsLeft = 0; updateTimerView(); stopTimer();
+        const b = $("#tgo"); if (b) b.textContent = "▶ 重新開始";
+        J.toast("⏰ 模擬考時間到！按下「交卷批改」看成績與錯題解析吧！");
+        return;
+      }
+      secsLeft--; updateTimerView();
+    }, 1000);
+  };
+  $("#trst").onclick = () => { stopTimer(); secsLeft = (ex.mins || 12) * 60; updateTimerView(); const b = $("#tgo"); if (b) b.textContent = "▶ 開始計時"; };
+
+  const playPassage = rate => {
+    if (ex.kind === "use" && !submitted) {
+      J.toast("提示：語用克漏字將朗讀完整解答全文，建議交卷後再聽以保練習效果！");
+    }
+    J.saySentence(audioText, rate);
+  };
+  $("#ea-play").onclick = () => playPassage();
+  $("#ea-slow").onclick = () => playPassage(0.76);
+  $("#ea-stop").onclick = () => J.stopAudio();
+
+  const bShowTr = $("#eb-show-tr");
+  if (bShowTr) bShowTr.onclick = () => { showTranscript = true; renderWorkspace(); };
+  const bHideTr = $("#eb-hide-tr");
+  if (bHideTr) bHideTr.onclick = () => { showTranscript = false; renderWorkspace(); };
+
+  const bReset = $("#eb-reset");
+  if (bReset) bReset.onclick = () => { resetAttempt(ex); renderWorkspace(); };
+
+  const bSubmit = $("#eb-submit");
+  if (bSubmit) bSubmit.onclick = () => {
+    if (Object.keys(answers).length < totalQ) {
+      const firstMissing = ex.questions.findIndex((_, i) => answers[i] == null);
+      if (firstMissing >= 0) {
+        const el = $(`.ex-q[data-qi="${firstMissing}"]`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        J.toast(`第 ${firstMissing + 1} 題尚未作答！若要直接交卷，請再點一次「交卷批改」`);
+        if (!bSubmit.dataset.warned) { bSubmit.dataset.warned = "1"; return; }
+      }
+    }
+    stopTimer();
+    submitted = true;
+    showTranscript = true;
+    let okN = 0;
+    ex.questions.forEach((q, i) => {
+      revealed[i] = true;
+      if (answers[i] === q.a) okN++;
+      else inspected[i] = answers[i] != null ? answers[i] : q.a;
+    });
+    const pct = Math.round((okN / totalQ) * 100);
+    const passed = pct >= 70;
+    const prev = hist[ex.id] || { bestPct: 0, attempts: 0, passed: false };
+    hist[ex.id] = {
+      bestPct: Math.max(prev.bestPct || 0, pct),
+      lastPct: pct,
+      passed: prev.passed || passed,
+      attempts: (prev.attempts || 0) + 1,
+      updatedAt: J.today()
+    };
+    J.save(HIST_K, hist);
+    if (J.fish) {
+      ex.questions.forEach((q, i) => J.fish.track("grammar", { ok: answers[i] === q.a }));
+    }
+    J.toast(passed ? `🎉 ${ex.l} 模擬考得分 ${pct}%（APTO 通過！）` : `批改完成：得分 ${pct}%，點擊任一選項查看中文詳解！`);
+    renderWorkspace();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const bRetry = $("#eb-retry");
+  if (bRetry) bRetry.onclick = () => { resetAttempt(ex); renderWorkspace(); };
+  const bWrongToggle = $("#eb-wrong-toggle");
+  if (bWrongToggle) bWrongToggle.onclick = () => { wrongOnlyView = !wrongOnlyView; renderWorkspace(); };
+  const bReplayTop = $("#eb-replay-top");
+  if (bReplayTop) bReplayTop.onclick = () => J.saySentence(audioText);
+  const bNext = $("#eb-next");
+  if (bNext) bNext.onclick = () => {
+    const list = scopedExams();
+    const idx = list.findIndex(x => x.id === ex.id);
+    const nxt = list[(idx + 1) % list.length];
+    if (nxt) { curId = nxt.id; resetAttempt(nxt); renderWorkspace(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  };
+}
+
+$("#ework").addEventListener("click", e => {
+  const btn = e.target.closest("button.ex-opt");
+  if (!btn) return;
+  const qi = Number(btn.dataset.qi), oi = Number(btn.dataset.oi);
+  const ex = EXAMS.find(x => x.id === curId);
+  if (!ex) return;
+  const isRev = submitted || !!revealed[qi];
+  if (!isRev) {
+    answers[qi] = oi;
+    if (instantMode) {
+      revealed[qi] = true;
+      inspected[qi] = oi;
+      const ok = oi === ex.questions[qi].a;
+      if (J.fish) J.fish.track("grammar", { ok });
+      if (ex.questions[qi].opts[oi]) J.say(ex.questions[qi].opts[oi].t);
+    }
+    renderWorkspace();
+  } else {
+    if (inspected[qi] === oi) {
+      inspected[qi] = -1;
+    } else {
+      inspected[qi] = oi;
+      if (ex.questions[qi].opts[oi]) J.say(ex.questions[qi].opts[oi].t);
+    }
+    renderWorkspace();
+  }
+});
+
+$("#elist").addEventListener("click", e => {
+  const b = e.target.closest("button[data-eid]");
+  if (!b) return;
+  const ex = EXAMS.find(x => x.id === b.dataset.eid);
+  if (!ex) return;
+  curId = ex.id;
+  resetAttempt(ex);
+  renderWorkspace();
+});
+
+$("#instant").addEventListener("change", e => {
+  instantMode = e.target.checked;
+  J.toast(instantMode ? "已切換「逐題即時批改」模式：選完立即看中文與詳解！" : "已切換「完整交卷」模擬考模式");
+});
+
+renderFilters();
+selectFirst();
+})();
+</script>
+</body>
+</html>

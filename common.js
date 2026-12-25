@@ -162,7 +162,7 @@ J.vocabMasteryStats = vocabList => {
   const list = Array.isArray(vocabList) ? vocabList : [];
   const db = J.srs ? J.srs.all() : {};
   const t = J.today();
-  const byLv = { A1: { total: 0, grad: 0, learning: 0, due: 0 }, A2: { total: 0, grad: 0, learning: 0, due: 0 }, B1: { total: 0, grad: 0, learning: 0, due: 0 }, B2: { total: 0, grad: 0, learning: 0, due: 0 }, C1: { total: 0, grad: 0, learning: 0, due: 0 } };
+  const byLv = { A1: { total: 0, grad: 0, learning: 0, due: 0 }, A2: { total: 0, grad: 0, learning: 0, due: 0 }, B1: { total: 0, grad: 0, learning: 0, due: 0 }, B2: { total: 0, grad: 0, learning: 0, due: 0 }, C1: { total: 0, grad: 0, learning: 0, due: 0 }, C2: { total: 0, grad: 0, learning: 0, due: 0 } };
   let grad = 0, learning = 0, due = 0;
   for (const w of list) {
     const lv = byLv[w.l] ? w.l : "A1";
@@ -379,6 +379,7 @@ function toSpokenSpanish(raw) {
   s = s.replace(/\bDELE\s+B1\b/g, "DELE be uno");
   s = s.replace(/\bDELE\s+B2\b/g, "DELE be dos");
   s = s.replace(/\bDELE\s+C1\b/g, "DELE ce uno");
+  s = s.replace(/\bDELE\s+C2\b/g, "DELE ce dos");
   s = s.replace(/\bsiglo\s+XV\b/gi, "siglo quince");
   s = s.replace(/\bsiglo\s+XIX\b/gi, "siglo diecinueve");
   return s.replace(/\s+/g, " ").replace(/^[,;:\s]+|[,;:\s]+$/g, "").trim();
@@ -779,7 +780,7 @@ J.say = async (key, pack, text, rate, opt) => {
     }
   }
 
-  /* 2. 離線預錄神經語音 MP3（3,504 支雙口音音檔，Web Audio API 零卡頓播放，亦為 Gemini 速率滿時之無縫備援） */
+  /* 2. 離線預錄神經語音 MP3（4,859 支雙口音音檔，Web Audio API 零卡頓播放，亦為 Gemini 速率滿時之無縫備援） */
   const idx = await loadAudioIndex();
   if (mySeq !== playSeq) return;
   const wantMx = acc === "mx";
@@ -967,7 +968,7 @@ J.bindDetail = (root, getWord) => root.addEventListener("click", e => {
 
 /* nav */
 J.nav = active => {
-  const items = [["index.html", "首頁"], ["books.html", "教材"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
+  const items = [["index.html", "首頁"], ["books.html", "教材"], ["vocab.html", "單字"], ["grammar.html", "文法"], ["practice.html", "聽力排序"], ["exam.html", "考題專區"], ["dele.html", "DELE實戰"], ["news.html", "新聞"], ["plan.html", "計畫"]];
   const el = document.createElement("header"); el.className = "top";
   el.innerHTML = `<a class="brand" href="index.html"><span class="seal" lang="es">Ñ</span><span>西語 DELE B2 學習站</span></a>
   <nav class="nav" aria-label="主選單">${items.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>

@@ -29,7 +29,7 @@
 <body>
 <div class="wrap">
 <h1>文法練習</h1>
-<p class="lede">從 A1 到 DELE C1 的核心文法 <b>94</b> 條（含 Edelsa DELE A1 教材要點與 NUEVO DELE C1 高階連接詞），全面納入<b>七次間隔複習（1/2/3/7/14/21/30 天）</b>與文法錯題本。先看速記，再做句型填空與配對；B2／C1 另有易混文法辨析。</p>
+<p class="lede">從 A1 到 DELE C2 的核心文法 <b>115</b> 條（完整收錄官方 DELE A1–C2 六冊教材考點、B1 語用辨析與 C1/C2 高階連接詞），全面納入<b>七次間隔複習（1/2/3/7/14/21/30 天）</b>與文法錯題本。先看速記，再做句型填空與配對；B2／C1／C2 另有易混文法辨析。</p>
 
 <div class="bar"><div class="seg" id="lv" role="group" aria-label="級數"></div><label class="chk"><input type="checkbox" id="gwo"> 只練錯題</label><span class="stat" id="cnt"></span></div>
 <div class="tabs" id="mode" role="group" aria-label="練習方式"></div>
@@ -66,7 +66,7 @@ else if (/^[ABC][12]-G\d+$/i.test(h)) { hit = h.toUpperCase(); lv = hit.slice(0,
 $("#gwo").checked = wrongOnly;
 
 const srsScope = () => lv === "due" || lv === "old";
-const hasContrast = () => lv === "B2" || lv === "C1";
+const hasContrast = () => lv === "B2" || lv === "C1" || lv === "C2";
 const modes = () => [["list", "速記"], ["cloze", "句型填空"], ["match", "意思配對"], ...(hasContrast() ? [["contrast", "易混辨析"]] : [])];
 function cards(forQuiz) {
   let cs = lv === "due" ? GS.dueKeys().map(id => byId[id]).filter(Boolean)
@@ -101,7 +101,7 @@ function recordGram(g, ok) {
 function renderTop() {
   const c = GS ? GS.counts() : { due: 0, learning: 0, grad: 0, tomorrow: 0 };
   const gwN = Object.keys(J.gwrong()).length;
-  J.seg($("#lv"), [...["A1", "A2", "B1", "B2", "C1"].map(x => [x, x]), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; if (mode === "contrast" && !hasContrast()) mode = "list"; renderTop(); start(); });
+  J.seg($("#lv"), [...["A1", "A2", "B1", "B2", "C1", "C2"].map(x => [x, x]), ["due", `今日複習 ${c.due}`], ["old", `溫故知新 ${c.grad}`]], lv, v => { lv = v; if (mode === "contrast" && !hasContrast()) mode = "list"; renderTop(); start(); });
   J.seg($("#mode"), modes(), mode, v => { mode = v; start(); });
   $("#cnt").innerHTML = `範圍 <b>${cards().length}</b> 條・填空 <b>${clozePool().length}</b> 題・錯題 <b>${gwN}</b>` + (hasContrast() ? `・辨析 <b>${G.contrast.length}</b> 題` : "");
 }

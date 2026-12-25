@@ -35,6 +35,7 @@ export function toSpokenSpanish(raw) {
   s = s.replace(/\bDELE\s+B1\b/g, 'DELE be uno');
   s = s.replace(/\bDELE\s+B2\b/g, 'DELE be dos');
   s = s.replace(/\bDELE\s+C1\b/g, 'DELE ce uno');
+  s = s.replace(/\bDELE\s+C2\b/g, 'DELE ce dos');
   s = s.replace(/\bsiglo\s+XV\b/gi, 'siglo quince');
   s = s.replace(/\bsiglo\s+XIX\b/gi, 'siglo diecinueve');
   s = s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim();
@@ -67,11 +68,13 @@ const AUDIO_DIRS = [
   'vocab/b1',
   'vocab/b2',
   'vocab/c1',
+  'vocab/c2',
   'examples/a1',
   'examples/a2',
   'examples/b1',
   'examples/b2',
   'examples/c1',
+  'examples/c2',
   'topics',
   'grammar',
   'numbers',
@@ -80,11 +83,13 @@ const AUDIO_DIRS = [
   'news',
   'verbs',
   'books',
+  'exams',
   'system',
   'latam/numbers',
   'latam/practice',
   'latam/news',
   'latam/books',
+  'latam/exams',
   'latam/vocab'
 ];
 const DIR_INDEX = new Map(AUDIO_DIRS.map((d, i) => [d, i]));
@@ -97,6 +102,8 @@ const dele = JSON.parse(fs.readFileSync(path.join(dataDir, 'dele.json'), 'utf8')
 const news = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf8'));
 const booksPath = path.join(dataDir, 'books.json');
 const books = fs.existsSync(booksPath) ? JSON.parse(fs.readFileSync(booksPath, 'utf8')) : [];
+const examsPath = path.join(dataDir, 'exams.json');
+const exams = fs.existsSync(examsPath) ? JSON.parse(fs.readFileSync(examsPath, 'utf8')) : [];
 
 // Load verbs.js to extract core conjugated forms (pres1, pret1, subj1) for all 188 verbs
 const vCtx = { window: {} };
@@ -160,6 +167,15 @@ for (const b of books) {
     }
   }
 }
+for (const ex of exams) {
+  const txt = ex.passageFull || ex.passage;
+  if (txt) addClip(esMap, VOICE_ES, txt, 'exams', '-3%');
+  for (const q of (ex.questions || [])) {
+    for (const o of (q.opts || [])) {
+      if (o && o.t) addClip(esMap, VOICE_ES, o.t, 'exams');
+    }
+  }
+}
 for (const w of vocab.filter(x => x.r === 'v.')) {
   const conj = V.conjugate(w);
   if (!conj) continue;
@@ -181,6 +197,10 @@ for (const b of books) {
       if (s.es) addClip(mxMap, VOICE_MX, s.es, 'latam/books', '-4%');
     }
   }
+}
+for (const ex of exams) {
+  const txt = ex.passageFull || ex.passage;
+  if (txt) addClip(mxMap, VOICE_MX, txt, 'latam/exams', '-3%');
 }
 addClip(mxMap, VOICE_MX, 'Hola, ¿qué tal? Me alegro mucho de verte.', 'latam/vocab', '-4%');
 // Top 100 high-frequency B1/B2 listening words in LatAm accent

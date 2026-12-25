@@ -45,7 +45,7 @@
 <body>
 <div class="wrap">
 <h1>單字練習</h1>
-<p class="lede" id="vlede">A1–C1 核心與官方 DELE 教材單字 <b>1,309</b> 詞條＋<b>DELE 專題單字本 121 筆</b>（論述連接詞、動詞搭配、慣用語、書信句型），全附自然語音例句；內建<b>動詞 8 時態活用＋選擇與手打測驗</b>。<br>
+<p class="lede" id="vlede">A1–C2 全六級核心與官方 DELE 教材單字 <b>1,421</b> 詞條＋<b>DELE 專題單字本 121 筆</b>（論述連接詞、動詞搭配、慣用語、書信句型），全附自然語音例句；內建<b>動詞 8 時態活用＋選擇與手打測驗</b>。<br>
 <b>七次複習：</b>第一次答對就算背過，之後第 1、2、3、7、14、21、30 天會出現在「今日複習」；到期答錯這次不算、隔天再考。完成 7 次移到「溫故知新」，不再主動出現。</p>
 
 <div class="mast-strip" id="mast-strip"></div>
@@ -138,7 +138,7 @@ try { [ALL, NEWS] = await Promise.all([J.data("vocab"), J.data("news")]); }
 catch (e) { $("#pc").textContent = "資料載入失敗，請重新整理頁面。"; return; }
 try { TOPICS = await J.data("topics"); } catch (e) {}
 const NW = []; NEWS.forEach(a => a.v.forEach(w => NW.push({ e: w.e, r: w.r, m: w.m, l: "新聞", d: a.d, j: w.j, x: w.x || "", xz: w.xz || "" })));
-const LVS = ["A1", "A2", "B1", "B2", "C1"];
+const LVS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const dates = [...new Set(NW.map(w => w.d))].sort().reverse();
 const topicNames = [...new Set(TOPICS.map(w => w.t))];
 
